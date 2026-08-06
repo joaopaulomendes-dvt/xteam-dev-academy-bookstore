@@ -1,47 +1,45 @@
-# Bookstore
+# Bookstore API
 
-Basic API using Java 11 and MongoDB.
+## Project Title & Description
+Bookstore API is a lightweight Jakarta JAX-RS service that manages bookstore inventory (books and categories) and persists data in MongoDB.
 
-The bookstore DB is built on MongoDB.
+## Prerequisites
+- Java 21 (LTS) installed locally
+- Maven 3.9+
+- Docker & Docker Compose for running the MongoDB service
+- Environment variable `MONGODB_URI` (defaults to `mongodb://mongodb:27017` when running inside Docker)
 
-This API manages book inventory in a bookstore. 
-List books and Create new ones are some of the supported operations.
+## Getting Started
+1. Build the shaded jar:
+   ```bash
+   mvn clean package
+   ```
+2. Run the service locally:
+   ```bash
+   java -jar target/bookstore-java-0.1.0-SNAPSHOT.jar
+   ```
+   Ensure MongoDB is available at the host configured via `MONGODB_URI`.
+3. Or start the full stack (API + MongoDB):
+   ```bash
+   docker-compose up
+   ```
 
+## API Documentation Link
+- OpenAPI spec: `docs/openapi.yaml`
+- Markdown version of the spec: `docs/openapi.md`
 
-## Use docker compose to run the application
+## Testing Setup
+- Unit tests: `mvn test`
+- Integration tests: Not included yet; consider adding Testcontainers-based suites later when we tackle technical debt.
 
-```bash
-docker-compose up
-``` 
+## Architecture/Design Notes
+- Entry point: `BookstoreApp` (Grizzly server, Jersey ResourceConfig, JSON-B).
+- Controllers: `BookController` exposes `/api/books` endpoints using kebab-case paths.
+- Service layer: `BookService` orchestrates business logic and MongoDB access via a shared `MongoConnection`.
+- Persistence: MongoDB database `bookstore`, collection `books`, categories seeded by `mongo-init/01-init-bookstore.js`.
+- Error handling: RFC 7807 Problem Details responses are emitted by exception mappers and include trace IDs from `TraceIdFilter`.
+- Logging: JSON-formatted stdout logs (Logback + Logstash) and trace IDs for observability.
 
-
-# Configure your setup
-
-Before you start it is necessary to configure your models with the Hackathon API Key.
-To do that open opencode and execute ```/connect``` command and choose Azure Cognitive Services. It will ask you for your API Key to enable models GPT-5-mini and GPT-5.1-codex-mini. Those are the models that will be used on this challenge.
-
-Alternatively you can set outside the Terminal UI using_
-
-```bash
-opencode auth login --provider azure-cognitive-services
-opencode models azure-cognitive-services --refresh
-```
-
-You will have to configure the resource name provided on `~/.opencode/opencode.jsonc`file for the azure-cognitive-services provider. The resource name is the name of your Azure Cognitive Services resource.
-
------
-
-To configure GitHub MCP create a GitHub PAT (Personal Access Token) and add set it on your `~/.opencode/opencode.jsonc` file:
-
-```jsonc
-{
-  "mcp": {
-    "github": {
-      "type": "remote",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "enabled": true,
-      "token": "Bearer <YOUR_PERSONAL_ACCESS_TOKEN>"
-    }
-  }
-}
-```
+## Maintainers
+- Primary maintainers: your team (insert actual Slack channel or email as needed)
+- For urgent issues contact the code owners or open a ticket via the shared board.

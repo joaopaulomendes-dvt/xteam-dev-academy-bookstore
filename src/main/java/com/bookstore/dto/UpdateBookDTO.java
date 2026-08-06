@@ -1,18 +1,25 @@
-package com.bookstore.controller;
+package com.bookstore.dto;
+
+import jakarta.json.bind.annotation.JsonbProperty;
 
 public class UpdateBookDTO {
-    private String Id;
+    private String id;
     private int quantity;
     private boolean active;
 
     public UpdateBookDTO() {}
 
     public String getId() {
-        return Id;
+        return id;
     }
 
     public void setId(String id) {
-        Id = id;
+        this.id = id;
+    }
+
+    @JsonbProperty("Id")
+    public void setLegacyId(String id) {
+        this.id = id;
     }
 
     public int getQuantity() {

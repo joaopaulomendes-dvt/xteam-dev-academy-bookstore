@@ -1,4 +1,4 @@
-package com.bookstore.controller;
+package com.bookstore.dto;
 
 import java.util.Date;
 

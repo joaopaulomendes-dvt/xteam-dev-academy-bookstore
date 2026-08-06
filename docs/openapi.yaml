@@ -1,0 +1,348 @@
+openapi: 3.1.0
+info:
+  title: Bookstore API
+  description: Minimal Bookstore API (inventory) discovered from source code. Base path is /api (hardcoded in the application).
+  version: 0.1.0
+servers:
+  - url: http://0.0.0.0:8080/api/
+paths:
+  /books/health-check:
+    get:
+      summary: Health check
+      description: Returns 200 OK when the service is up.
+      responses:
+        '200':
+          description: Service is healthy
+
+  /books:
+    get:
+      summary: List books
+      description: Returns a list of books. Optional query parameters filter by category name or title.
+      parameters:
+        - name: category
+          in: query
+          description: Category name to filter by (matches Category.STATIC_CATEGORIES)
+          schema:
+            type: string
+        - name: title
+          in: query
+          description: Exact title match
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Array of Book
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+              examples:
+                sample:
+                  $ref: '#/components/examples/BookArrayExample'
+        '400':
+          description: Validation failed (e.g., unknown category name)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                invalidCategory:
+                  $ref: '#/components/examples/ProblemCategory'
+    post:
+      summary: Create a book
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookDTO'
+      responses:
+        '201':
+          description: Book created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+              examples:
+                bookCreated:
+                  $ref: '#/components/examples/BookExample'
+        '400':
+          description: Validation failed (missing title, unknown category, etc.)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                missingTitle:
+                  $ref: '#/components/examples/ProblemValidation'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                internalError:
+                  $ref: '#/components/examples/ProblemServer'
+    put:
+      summary: Update a book
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookDTO'
+      responses:
+        '200':
+          description: Updated book
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Validation failed (missing id)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                missingId:
+                  $ref: '#/components/examples/ProblemValidation'
+        '404':
+          description: Book not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                notFound:
+                  $ref: '#/components/examples/ProblemNotFound'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                internalError:
+                  $ref: '#/components/examples/ProblemServer'
+
+  /books/{id}:
+    get:
+      summary: Get a single book by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Book id (ObjectId hex string)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '404':
+          description: Book not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                notFound:
+                  $ref: '#/components/examples/ProblemNotFound'
+        '400':
+          description: Invalid id supplied
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                missingId:
+                  $ref: '#/components/examples/ProblemValidation'
+
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        id:
+          type: string
+          description: ObjectId hex string
+        title:
+          type: string
+        author:
+          type: string
+        categoryId:
+          type: integer
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+          default: true
+        inactiveDate:
+          type: string
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: string
+          format: date-time
+      required: []
+
+    CreateBookDTO:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Required by controller
+        author:
+          type: string
+        categoryId:
+          type: string
+          description: Category name (mapped to internal category id)
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+          default: true
+        inactiveDate:
+          type: string
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: string
+          format: date-time
+      required:
+        - title
+
+    UpdateBookDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Book id to update
+        quantity:
+          type: integer
+        active:
+          type: boolean
+      required:
+        - id
+
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        traceId:
+          type: string
+      required:
+        - type
+        - title
+        - status
+        - detail
+
+  examples:
+    BookExample:
+      summary: A sample Book object
+      value:
+        id: "610c0f9f1a2b3c4d5e6f7890"
+        title: "The Pragmatic Programmer"
+        author: "Andrew Hunt"
+        categoryId: 1
+        quantity: 10
+        description: "A pragmatic approach to programming best practices."
+        language: "en"
+        active: true
+        inactiveDate: null
+        publisher: "Addison-Wesley"
+        publisherDate: "1999-10-20T00:00:00Z"
+
+    BookArrayExample:
+      summary: An array containing the Book example
+      value:
+        - $ref: '#/components/examples/BookExample'
+
+    CreateBookExample:
+      summary: Example payload to create a book
+      value:
+        title: "The Pragmatic Programmer"
+        author: "Andrew Hunt"
+        categoryId: "programming"
+        quantity: 10
+        description: "A pragmatic approach to programming best practices."
+        language: "en"
+        active: true
+        inactiveDate: null
+        publisher: "Addison-Wesley"
+        publisherDate: "1999-10-20T00:00:00Z"
+
+    UpdateBookExample:
+      summary: Example payload to update a book's quantity/active flag
+      value:
+        id: "610c0f9f1a2b3c4d5e6f7890"
+        quantity: 5
+        active: true
+
+    ProblemCategory:
+      summary: Unknown category validation error
+      value:
+        type: "about:blank"
+        title: "Bad Request"
+        status: 400
+        detail: "Unknown category: cooking"
+        instance: "/books"
+        traceId: "abc-123"
+
+    ProblemValidation:
+      summary: Validation failure example
+      value:
+        type: "about:blank"
+        title: "Bad Request"
+        status: 400
+        detail: "Title is required"
+        instance: "/books"
+        traceId: "abc-123"
+
+    ProblemNotFound:
+      summary: Book not found
+      value:
+        type: "about:blank"
+        title: "Not Found"
+        status: 404
+        detail: "Book not found"
+        instance: "/books/610c0f9f1a2b3c4d5e6f7890"
+        traceId: "abc-123"
+
+    ProblemServer:
+      summary: Internal server error
+      value:
+        type: "about:blank"
+        title: "Internal Server Error"
+        status: 500
+        detail: "An unexpected error occurred"
+        instance: "/books"
+        traceId: "abc-123"
+
+security: []

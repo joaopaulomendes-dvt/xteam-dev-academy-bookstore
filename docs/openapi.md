@@ -1,281 +1,77 @@
-# Bookstore API — OpenAPI (converted to Markdown)
+# Bookstore API — OpenAPI (Markdown conversion)
 
-This document is a Markdown conversion of docs/openapi.yaml (OpenAPI 3.1) discovered from the codebase. It documents the API surface, parameters, request/response shapes and examples.
+This Markdown file summarizes the OpenAPI 3.1 definition stored in `docs/openapi.yaml`.
 
-## Info
+## Info & Servers
 
 - Title: Bookstore API
 - Description: Minimal Bookstore API (inventory) discovered from source code. Base path is `/api` (hardcoded in the application).
 - Version: 0.1.0
-
-## Servers
-
-- `http://0.0.0.0:8080/api/`
+- Server: `http://0.0.0.0:8080/api/`
 
 ## Paths
 
-### GET /books/health
-
+### GET /books/health-check
 - Summary: Health check
-- Description: Returns 200 OK when the service is up.
+- Description: Returns 200 OK when the service is ready
 - Responses:
   - 200: Service is healthy
 
 ### GET /books
-
 - Summary: List books
-- Description: Returns a list of books. Optional `category` query parameter filters by category name.
-- Parameters:
-  - `category` (query, string): Category name to filter the list (matches Category.STATIC_CATEGORIES)
+- Description: Returns all books and allows filtering by category name or title via query string
+- Query parameters:
+  - `category` (string): Category name (matches `Category.STATIC_CATEGORIES`)
+  - `title` (string): Exact title match
 - Responses:
-  - 200: Array of `Book`
-    - Content-type: application/json
-    - Example (named `sample`): an array with a single book (BookArrayExample)
-
-Example response (from examples):
-
-```json
-[
-  {
-    "id": "610c0f9f1a2b3c4d5e6f7890",
-    "title": "The Pragmatic Programmer",
-    "author": "Andrew Hunt",
-    "categoryId": 1,
-    "quantity": 10,
-    "description": "A pragmatic approach to programming best practices.",
-    "language": "en",
-    "active": true,
-    "inactiveDate": null,
-    "publisher": "Addison-Wesley",
-    "publisherDate": "1999-10-20T00:00:00Z"
-  }
-]
-```
+  - 200: Returns an array of `Book` objects
+  - 400: Problem Details when validation fails (e.g., unknown category)
 
 ### POST /books
-
 - Summary: Create a book
-- Request body (application/json): `CreateBookDTO` (required)
-  - Required fields: `title`
+- Request body: `CreateBookDTO` (title required)
 - Responses:
-  - 201: Book created — returns a `Book` object
-    - Example: `BookExample`
-  - 400: Bad request (for example, missing required fields such as title)
-    - Content-type: application/json
-    - Schema: `ErrorResponse`
-    - Example: `ErrorMissingTitle`
-  - 404: Not found (legacy behavior in controller for missing title)
-  - 500: Server error
-    - Schema: `ErrorResponse`
-    - Example: `ErrorServer`
-
-Example create payload (CreateBookExample):
-
-```json
-{
-  "title": "The Pragmatic Programmer",
-  "author": "Andrew Hunt",
-  "categoryId": "programming",
-  "quantity": 10,
-  "description": "A pragmatic approach to programming best practices.",
-  "language": "en",
-  "active": true,
-  "inactiveDate": null,
-  "publisher": "Addison-Wesley",
-  "publisherDate": "1999-10-20T00:00:00Z"
-}
-```
-
-Example created response (BookExample):
-
-```json
-{
-  "id": "610c0f9f1a2b3c4d5e6f7890",
-  "title": "The Pragmatic Programmer",
-  "author": "Andrew Hunt",
-  "categoryId": 1,
-  "quantity": 10,
-  "description": "A pragmatic approach to programming best practices.",
-  "language": "en",
-  "active": true,
-  "inactiveDate": null,
-  "publisher": "Addison-Wesley",
-  "publisherDate": "1999-10-20T00:00:00Z"
-}
-```
+  - 201: Created book (`Book` response example)
+  - 400: Problem Details for validation errors (missing title, invalid category)
+  - 500: Problem Details for unexpected server errors
 
 ### PUT /books
-
-- Summary: Update (upsert) a book
-- Description: Updates an existing book when `Id` is provided. If `Id` is missing the controller returns 404.
-- Request body (application/json): `UpdateBookDTO` (required)
-  - Fields: `Id` (string), `quantity` (integer), `active` (boolean)
+- Summary: Update a book's quantity/active status
+- Request body: `UpdateBookDTO` (id required)
 - Responses:
-  - 201: Book updated/created — returns a `Book` object
-    - Example: `BookExample` (upserted)
-  - 400: Bad request (invalid payload)
-    - Schema: `ErrorResponse`
-    - Example: `ErrorInvalidPayload`
-  - 404: Id not provided (controller returns 404)
-  - 500: Server error
-    - Schema: `ErrorResponse`
+  - 200: Updated `Book`
+  - 400: Problem Details (missing id or invalid payload)
+  - 404: Problem Details (book not found)
+  - 500: Problem Details (unexpected server error)
 
-Example update payload (UpdateBookExample):
-
-```json
-{
-  "Id": "610c0f9f1a2b3c4d5e6f7890",
-  "quantity": 5,
-  "active": true
-}
-```
-
-Example upserted response (BookExample): same as create example above.
-
-### GET /books/single
-
-- Summary: Get a single book
-- Description: Returns a single book by `id` or by `name`. The controller accepts query parameters `id` and `name`.
-  - Warning: the `author` query parameter is NOT IMPLEMENTED and will cause the server to throw a runtime exception (500). Do NOT pass `author`.
-- Parameters:
-  - `id` (query, string): Book id (hex string)
-  - `name` (query, string): Book title
-  - `author` (query, string): NOT IMPLEMENTED (throws 500)
+### GET /books/{id}
+- Summary: Get a book by id (path parameter)
+- Path parameter:
+  - `id` (string): ObjectId hex string
 - Responses:
-  - 200: Book found (may be `null` in current implementation if not found)
-    - Content-type: application/json
-    - Schema: `Book` or `null`
-    - Examples:
-      - `found`: `BookExample`
-      - `notFound`: `null`
-  - 500: Server error (for example, when author query param is provided)
-    - Schema: `ErrorResponse`
-    - Example: `ErrorServer`
-
-Example successful response (BookExample): see BookExample above.
+  - 200: Book found
+  - 404: Problem Details (book not found)
+  - 400: Problem Details (invalid or missing id)
 
 ## Components
 
 ### Schemas
+- `Book`: domain model fields such as `id`, `title`, `author`, `categoryId`, `quantity`, `description`, `language`, `active`, `inactiveDate`, `publisher`, `publisherDate`.
+- `CreateBookDTO`: required `title` plus optional fields `author`, `categoryId`, `quantity`, `description`, `language`, `active`, `inactiveDate`, `publisher`, `publisherDate`.
+- `UpdateBookDTO`: `id`, `quantity`, `active` (id is required). Deserializes both `Id` and `id` (via `@JsonbProperty`).
+- `ProblemDetails`: RFC 7807 payload with `type`, `title`, `status`, `detail`, `instance` plus optional `traceId`.
 
-- Book (object)
-  - id: string — ObjectId hex string
-  - title: string
-  - author: string
-  - categoryId: integer
-  - quantity: integer
-  - description: string
-  - language: string
-  - active: boolean (default: true)
-  - inactiveDate: string (format: date-time)
-  - publisher: string
-  - publisherDate: string (format: date-time)
+### Examples
+- `BookExample`: sample book object (The Pragmatic Programmer)
+- `BookArrayExample`: array containing the Book example
+- `CreateBookExample`: request payload for creating a book
+- `UpdateBookExample`: payload for updating quantity/active
+- `ProblemCategory`: problem details when category is unknown
+- `ProblemValidation`: problem details when a required field is missing
+- `ProblemNotFound`: problem details for 404 cases
+- `ProblemServer`: generic internal server error example
 
-- CreateBookDTO (object)
-  - title: string (required)
-  - author: string
-  - categoryId: string (category name, the service maps this to internal category id)
-  - quantity: integer
-  - description: string
-  - language: string
-  - active: boolean (default: true)
-  - inactiveDate: string (date-time)
-  - publisher: string
-  - publisherDate: string (date-time)
-
-- UpdateBookDTO (object)
-  - Id: string (note: capitalized property name)
-  - quantity: integer
-  - active: boolean
-
-- ErrorResponse (object)
-  - message: string
-  - code: integer
-
-### Examples (defined in original spec)
-
-- BookExample
-
-```json
-{
-  "id": "610c0f9f1a2b3c4d5e6f7890",
-  "title": "The Pragmatic Programmer",
-  "author": "Andrew Hunt",
-  "categoryId": 1,
-  "quantity": 10,
-  "description": "A pragmatic approach to programming best practices.",
-  "language": "en",
-  "active": true,
-  "inactiveDate": null,
-  "publisher": "Addison-Wesley",
-  "publisherDate": "1999-10-20T00:00:00Z"
-}
-```
-
-- BookArrayExample: an array containing the BookExample (see GET /books sample)
-
-- CreateBookExample (payload for POST /books)
-
-```json
-{
-  "title": "The Pragmatic Programmer",
-  "author": "Andrew Hunt",
-  "categoryId": "programming",
-  "quantity": 10,
-  "description": "A pragmatic approach to programming best practices.",
-  "language": "en",
-  "active": true,
-  "inactiveDate": null,
-  "publisher": "Addison-Wesley",
-  "publisherDate": "1999-10-20T00:00:00Z"
-}
-```
-
-- UpdateBookExample
-
-```json
-{
-  "Id": "610c0f9f1a2b3c4d5e6f7890",
-  "quantity": 5,
-  "active": true
-}
-```
-
-- ErrorMissingTitle
-
-```json
-{
-  "message": "Validation failed: title is required",
-  "code": 400
-}
-```
-
-- ErrorInvalidPayload
-
-```json
-{
-  "message": "Invalid payload: unable to parse request body",
-  "code": 400
-}
-```
-
-- ErrorServer
-
-```json
-{
-  "message": "Internal server error",
-  "code": 500
-}
-```
-
-## Notes and discrepancies discovered in code
-
-- The controller returns HTTP 404 when POST body misses `title` — the more appropriate code is 400 (Bad Request).
-- GET /books/single supports `author` query param in signature but throws a RuntimeException if provided (not implemented).
-- BookService.getBook compares id strings with `==` (reference equality) which is a bug. This can cause id lookups to fail.
-- Filtering and lookups in the service are performed in-memory after retrieving all documents from MongoDB. This may not scale and is inefficient.
-
-If you want, I can also:
-
-- Generate a table of endpoints with method, path, summary, and canonical example curl commands.
-- Produce a cleaned-up OpenAPI.md with link anchors and a table of contents.
+## Notes
+- Error responses now use the `application/problem+json` media type.
+- `/books/{id}` replaces `/books/single`; `author` filtering is not supported.
+- `TraceIdFilter` attaches an `X-Trace-Id` header and MDC entry so Problem Details include a trace identifier.

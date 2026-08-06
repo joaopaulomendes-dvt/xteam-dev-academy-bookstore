@@ -30,3 +30,15 @@ schema: spec-driven
 #     archive:
 #       guidance:
 #         - Summarize the archive outcome before finishing
+context: |
+  Tech stack: Java 21, Jersey, MongoDB.
+  Domain: Bookstore API.
+  Strict Compliance: We must strictly follow the rules in COMPANY_GUIDELINES.md.
+rules:
+  apply:
+    - "Java Version: Never use Java 11. Always write code compliant with Java 21 (LTS)."
+    - "Endpoints: All REST endpoints (URIs) must strictly use kebab-case (e.g., /api/v1/user-profiles)."
+    - "Error Handling: APIs must NEVER return raw stack traces. All errors must strictly follow RFC 7807 (Problem Details for HTTP APIs)."
+    - "Logging: Logs must be output in JSON format. Use ERROR, WARN, INFO, and DEBUG levels appropriately."
+    - "Testing: Ensure a minimum of 70% line coverage for business logic using JUnit 5 and Mockito."
+    - "Documentation: Whenever a new endpoint is created, automatically propose updates for the OpenAPI v3 specification."
