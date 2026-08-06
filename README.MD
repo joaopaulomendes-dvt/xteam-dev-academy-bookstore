@@ -27,11 +27,11 @@ opencode auth login --provider azure-cognitive-services
 opencode models azure-cognitive-services --refresh
 ```
 
-You will have to configure the resource name provided on `~/.opencode/opencode.jsonc`file for the azure-cognitive-services provider. The resource name is the name of your Azure Cognitive Services resource.
+You will have to configure the resource name provided on your local file `.opencode/opencode.jsonc` for the azure-cognitive-services provider. The resource name is the name of your Azure Cognitive Services resource.
 
 -----
 
-To configure GitHub MCP create a GitHub PAT (Personal Access Token) and add set it on your `~/.opencode/opencode.jsonc` file:
+To configure GitHub MCP create a GitHub PAT (Personal Access Token) and add set it on  your local file `.opencode/opencode.jsonc`:
 
 ```jsonc
 {
