@@ -3,6 +3,13 @@
   "instructions": [
     "../instructions/*.md"
   ],
+  "provider": {
+    "azure-cognitive-services": {
+      "options": {
+        "resourceName": "YOUR_RESOURCE_NAME"
+      }
+    }
+  },
   "agent": {
     "plan": {
       "model": "azure-cognitive-services/gpt-5-mini",
