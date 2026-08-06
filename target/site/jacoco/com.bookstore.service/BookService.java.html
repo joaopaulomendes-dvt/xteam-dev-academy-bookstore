@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookstore-java</a> &gt; <a href="index.source.html" class="el_package">com.bookstore.service</a> &gt; <span class="el_source">BookService.java</span></div><h1>BookService.java</h1><pre class="source lang-java linenums">package com.bookstore.service;
+
+import com.bookstore.config.BookstoreConfig;
+import com.bookstore.config.MongoClientProvider;
+import com.bookstore.model.Book;
+import com.bookstore.model.Category;
+import com.bookstore.exception.BookNotFoundException;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.result.UpdateResult;
+import org.bson.Document;
+import org.bson.types.ObjectId;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Objects;
+
+import static com.bookstore.model.Category.STATIC_CATEGORIES;
+
+public class BookService {
+    private final MongoClientProvider clientProvider;
+    private final String databaseName;
+    private final String collectionName;
+
+    public BookService() {
+<span class="nc" id="L25">        this(new BookstoreConfig());</span>
+<span class="nc" id="L26">    }</span>
+
+    public BookService(BookstoreConfig config) {
+<span class="nc" id="L29">        this(new MongoClientProvider(config), config);</span>
+<span class="nc" id="L30">    }</span>
+
+<span class="fc" id="L32">    public BookService(MongoClientProvider clientProvider, BookstoreConfig config) {</span>
+<span class="fc" id="L33">        this.clientProvider = clientProvider;</span>
+<span class="fc" id="L34">        this.databaseName = config.getDatabaseName();</span>
+<span class="fc" id="L35">        this.collectionName = config.getCollectionName();</span>
+<span class="fc" id="L36">    }</span>
+
+    public ArrayList&lt;Book&gt; getBookList(String category) {
+<span class="fc" id="L39">        ArrayList&lt;Book&gt; result = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (category != null) {</span>
+<span class="fc" id="L42">            int categoryId = 0;</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            for (int i = 0; i &lt; STATIC_CATEGORIES.size(); i++) {</span>
+<span class="fc" id="L44">                Category c = STATIC_CATEGORIES.get(i);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">                if (c.getName().equals(category)) {</span>
+<span class="fc" id="L46">                    categoryId = c.getId();</span>
+                }
+            }
+
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            if (categoryId &gt; 0) {</span>
+<span class="fc" id="L51">                ArrayList&lt;Book&gt; listBooks = listBooks();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">                for (int i = 0, listBooksSize = listBooks.size(); i &lt; listBooksSize; i++) {</span>
+<span class="fc" id="L53">                    Book b = listBooks.get(i);</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">                    if (b.getCategoryId() == categoryId) {</span>
+<span class="fc" id="L55">                        result.add(b);</span>
+                    }
+                }
+<span class="fc" id="L58">            } else {</span>
+<span class="fc" id="L59">                result = listBooks();</span>
+            }
+<span class="fc" id="L61">        } else {</span>
+<span class="fc" id="L62">            result = listBooks();</span>
+        }
+
+<span class="fc" id="L65">        return result;</span>
+    }
+
+    public ArrayList&lt;Book&gt; listBooks() {
+<span class="fc" id="L69">        MongoCollection&lt;Document&gt; coll = getCollection();</span>
+
+<span class="fc" id="L71">        ArrayList&lt;Book&gt; books = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (Document doc : coll.find()) {</span>
+<span class="fc" id="L73">            Book b = new Book();</span>
+<span class="fc" id="L74">            b.setId(doc.getObjectId(&quot;_id&quot;).toHexString());</span>
+<span class="fc" id="L75">            b.setTitle(doc.getString(&quot;title&quot;));</span>
+<span class="fc" id="L76">            b.setAuthor(doc.getString(&quot;author&quot;));</span>
+<span class="fc" id="L77">            Integer quantity = doc.getInteger(&quot;quantity&quot;);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            b.setQuantity(quantity != null ? quantity : 0);</span>
+<span class="fc" id="L79">            Integer categoryId = doc.getInteger(&quot;categoryId&quot;);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            b.setCategoryId(categoryId != null ? categoryId : 0);</span>
+<span class="fc" id="L81">            b.setDescription(doc.getString(&quot;description&quot;));</span>
+<span class="fc" id="L82">            b.setLanguage(doc.getString(&quot;language&quot;));</span>
+<span class="fc" id="L83">            b.setActive(doc.getBoolean(&quot;active&quot;, false));</span>
+<span class="fc" id="L84">            b.setInactiveDate(doc.getDate(&quot;inactiveDate&quot;));</span>
+<span class="fc" id="L85">            b.setPublisher(doc.getString(&quot;publisher&quot;));</span>
+<span class="fc" id="L86">            b.setPublisherDate(doc.getDate(&quot;publisherDate&quot;));</span>
+<span class="fc" id="L87">            books.add(b);</span>
+<span class="fc" id="L88">        }</span>
+
+<span class="fc" id="L90">        return books;</span>
+    }
+
+    public Book upsertBook(String id, String title, String author, String categoryId, int quantity, String description, String language, boolean active, Date inactiveDate, String publisher, Date publisherDate) {
+<span class="fc" id="L94">        Book b = new Book();</span>
+        Document doc;
+
+<span class="pc bpc" id="L97" title="1 of 4 branches missed.">        String bookId = id != null &amp;&amp; !id.isBlank() ? id : new ObjectId().toHexString();</span>
+<span class="fc" id="L98">        b.setId(bookId);</span>
+<span class="fc" id="L99">        b.setTitle(title);</span>
+<span class="fc" id="L100">        b.setAuthor(author);</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (categoryId != null) {</span>
+<span class="fc" id="L102">            Category matched = validateCategory(categoryId);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            if (matched == null) {</span>
+<span class="fc" id="L104">                throw new IllegalArgumentException(&quot;Invalid category: &quot; + categoryId);</span>
+            }
+<span class="fc" id="L106">            b.setCategoryId(matched.getId());</span>
+        }
+<span class="fc" id="L108">        b.setQuantity(quantity);</span>
+<span class="fc" id="L109">        b.setDescription(description);</span>
+<span class="fc" id="L110">        b.setLanguage(language);</span>
+<span class="fc" id="L111">        b.setActive(active);</span>
+<span class="fc" id="L112">        b.setInactiveDate(inactiveDate);</span>
+<span class="fc" id="L113">        b.setPublisher(publisher);</span>
+<span class="fc" id="L114">        b.setPublisherDate(publisherDate);</span>
+
+<span class="fc" id="L116">        MongoCollection&lt;Document&gt; coll = getCollection();</span>
+
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L119">            doc = new Document(&quot;_id&quot;, new ObjectId(b.getId()))</span>
+<span class="fc" id="L120">                    .append(&quot;title&quot;, b.getTitle())</span>
+<span class="fc" id="L121">                    .append(&quot;author&quot;, b.getAuthor())</span>
+<span class="fc" id="L122">                    .append(&quot;categoryId&quot;, b.getCategoryId())</span>
+<span class="fc" id="L123">                    .append(&quot;quantity&quot;, b.getQuantity())</span>
+<span class="fc" id="L124">                    .append(&quot;description&quot;, b.getDescription())</span>
+<span class="fc" id="L125">                    .append(&quot;language&quot;, b.getLanguage())</span>
+<span class="fc" id="L126">                    .append(&quot;active&quot;, b.isActive())</span>
+<span class="fc" id="L127">                    .append(&quot;inactiveDate&quot;, b.getInactiveDate())</span>
+<span class="fc" id="L128">                    .append(&quot;publisher&quot;, b.getPublisher())</span>
+<span class="fc" id="L129">                    .append(&quot;publisherDate&quot;, b.getPublisherDate());</span>
+
+<span class="fc" id="L131">            coll.insertOne(doc);</span>
+        } else {
+<span class="pc bpc" id="L133" title="2 of 4 branches missed.">            if (!active &amp;&amp; b.getInactiveDate() == null) {</span>
+<span class="fc" id="L134">                b.setInactiveDate(new Date());</span>
+            }
+
+<span class="fc" id="L137">            doc = new Document()</span>
+<span class="fc" id="L138">                    .append(&quot;quantity&quot;, b.getQuantity())</span>
+<span class="fc" id="L139">                    .append(&quot;active&quot;, b.isActive())</span>
+<span class="fc" id="L140">                    .append(&quot;inactiveDate&quot;, b.getInactiveDate());</span>
+
+<span class="fc" id="L142">            UpdateResult result = coll.updateOne(new Document(&quot;_id&quot;, new ObjectId(b.getId())), new Document(&quot;$set&quot;, doc));</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            if (result.getMatchedCount() == 0) {</span>
+<span class="fc" id="L144">                throw new BookNotFoundException(&quot;Book not found: &quot; + b.getId());</span>
+            }
+        }
+
+<span class="fc" id="L148">        return b;</span>
+    }
+
+    public Category validateCategory(String category) {
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        for (Category c : STATIC_CATEGORIES) {</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">            if (c.getName().equals(category)) {</span>
+<span class="fc" id="L154">                return c;</span>
+            }
+<span class="fc" id="L156">        }</span>
+
+<span class="fc" id="L158">        return null;</span>
+    }
+
+    public Book getBook(String Id, String name) {
+<span class="fc" id="L162">        Book result = null;</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (name != null) {</span>
+<span class="fc" id="L164">            ArrayList&lt;Book&gt; listBooks = listBooks();</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">            for (int i = 0, listBooksSize = listBooks.size(); i &lt; listBooksSize; i++) {</span>
+<span class="fc" id="L166">                Book b = listBooks.get(i);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">                if (b.getTitle().equals(name)) {</span>
+<span class="fc" id="L168">                    result = b;</span>
+<span class="fc" id="L169">                    break;</span>
+                }
+            }
+        }
+
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (Id != null) {</span>
+<span class="fc" id="L175">            String normalizedId = Id.trim();</span>
+<span class="fc" id="L176">            ArrayList&lt;Book&gt; listBooks = listBooks();</span>
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">            for (int i = 0, listBooksSize = listBooks.size(); i &lt; listBooksSize; i++) {</span>
+<span class="fc" id="L178">                Book b = listBooks.get(i);</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">                if (Objects.equals(b.getId(), normalizedId)) {</span>
+<span class="fc" id="L180">                    result = b;</span>
+<span class="fc" id="L181">                    break;</span>
+                }
+            }
+        }
+
+<span class="fc" id="L186">        return result;</span>
+    }
+
+    private MongoCollection&lt;Document&gt; getCollection() {
+<span class="fc" id="L190">        return clientProvider.getClient()</span>
+<span class="fc" id="L191">                .getDatabase(databaseName)</span>
+<span class="fc" id="L192">                .getCollection(collectionName);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

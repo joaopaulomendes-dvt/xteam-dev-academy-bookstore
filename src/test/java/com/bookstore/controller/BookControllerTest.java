@@ -1,84 +1,125 @@
 package com.bookstore.controller;
 
+import com.bookstore.controller.CreateBookDTO;
+import com.bookstore.controller.UpdateBookDTO;
+import com.bookstore.exception.ProblemDetails;
 import com.bookstore.model.Book;
 import com.bookstore.service.BookService;
 import jakarta.ws.rs.core.Response;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
+import java.util.Collections;
 import java.util.Date;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class BookControllerTest {
+class BookControllerTest {
+    private BookService bookService;
+    private BookController controller;
+
+    @BeforeEach
+    void setup() {
+        bookService = mock(BookService.class);
+        controller = new BookController(bookService);
+    }
 
     @Test
-    public void testCreateBookSuccess() {
-        BookService mockService = Mockito.mock(BookService.class);
+    void listBookDelegatesToService() {
+        Book stub = new Book();
+        stub.setTitle("Test");
+        when(bookService.getBookList("Fiction")).thenReturn(new java.util.ArrayList<>(Collections.singletonList(stub)));
 
-        Date inactiveDate = new Date(0);
-        Date publisherDate = new Date(1);
+        Response response = controller.listBook("Fiction");
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getEntity()).isInstanceOfAny(java.util.List.class);
+        verify(bookService).getBookList("Fiction");
+    }
+
+    @Test
+    void healthReturnsOk() {
+        Response response = controller.health();
+        assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
+    }
+
+    @Test
+    void getBookAuthorReturnsNotImplemented() {
+        Response response = controller.getBook("1", null, "Author");
+        assertThat(response.getStatus()).isEqualTo(501);
+        assertThat(response.getEntity()).isInstanceOf(ProblemDetails.class);
+    }
+
+    @Test
+    void getBookDelegatesToService() {
+        Book stub = new Book();
+        stub.setId("1");
+        stub.setTitle("Delegated");
+        when(bookService.getBook("1", "Delegated")).thenReturn(stub);
+
+        Response response = controller.getBook("1", "Delegated", null);
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getEntity()).isSameAs(stub);
+        verify(bookService).getBook("1", "Delegated");
+    }
+
+    @Test
+    void createBookCallsService() {
+        CreateBookDTO request = new CreateBookDTO();
+        request.setTitle("Title");
+        request.setAuthor("Author");
+        request.setCategoryId("Fiction");
+        request.setQuantity(4);
+        request.setLanguage("en");
+        request.setDescription("Desc");
+        request.setInactiveDate(new Date());
 
         Book created = new Book();
-        created.setId("507f1f77bcf86cd799439011");
-        created.setTitle("Test Driven Development");
-        created.setAuthor("Kent Beck");
-        created.setCategoryId(6);
-        created.setQuantity(3);
-        created.setDescription("A book about TDD");
-        created.setLanguage("English");
-        created.setActive(true);
-        created.setInactiveDate(inactiveDate);
-        created.setPublisher("Addison-Wesley");
-        created.setPublisherDate(publisherDate);
+        when(bookService.upsertBook(null, "Title", "Author", "Fiction", 4, "Desc", "en", true, request.getInactiveDate(), null, null))
+                .thenReturn(created);
 
-        String categoryName = "Programming";
+        Response response = controller.createBook(request);
+        assertThat(response.getStatus()).isEqualTo(201);
+        assertThat(response.getEntity()).isSameAs(created);
+        verify(bookService).upsertBook(null, "Title", "Author", "Fiction", 4, "Desc", "en", true, request.getInactiveDate(), null, null);
+    }
 
-        when(mockService.upsertBook(
-                null,
-                "Test Driven Development",
-                "Kent Beck",
-                categoryName,
-                3,
-                "A book about TDD",
-                "English",
-                true,
-                inactiveDate,
-                "Addison-Wesley",
-                publisherDate)).thenReturn(created);
+    @Test
+    void updateBookWithIdCallsService() {
+        UpdateBookDTO update = new UpdateBookDTO();
+        update.setId("foo");
+        update.setQuantity(7);
+        update.setActive(false);
+        Date inactive = new Date();
+        update.setInactiveDate(inactive);
 
-        BookController controller = new BookController(mockService);
+        Book updated = new Book();
+        when(bookService.upsertBook("foo", null, null, null, 7, null, null, false, inactive, null, null))
+                .thenReturn(updated);
 
+        Response response = controller.updateBook(update);
+        assertThat(response.getStatus()).isEqualTo(201);
+        assertThat(response.getEntity()).isSameAs(updated);
+        verify(bookService).upsertBook("foo", null, null, null, 7, null, null, false, inactive, null, null);
+    }
+
+    @Test
+    void createMissingTitleReturnsBadRequest() {
         CreateBookDTO request = new CreateBookDTO();
-        request.setTitle("Test Driven Development");
-        request.setAuthor("Kent Beck");
-        request.setCategoryId(categoryName);
-        request.setQuantity(3);
-        request.setDescription("A book about TDD");
-        request.setLanguage("English");
-        request.setActive(true);
-        request.setInactiveDate(inactiveDate);
-        request.setPublisher("Addison-Wesley");
-        request.setPublisherDate(publisherDate);
+        Response response = controller.createBook(request);
+        assertThat(response.getStatus()).isEqualTo(400);
+        ProblemDetails details = (ProblemDetails) response.getEntity();
+        assertThat(details.getTitle()).isEqualTo("Missing title");
+    }
 
-        Response resp = controller.createBook(request);
-
-        assertEquals(201, resp.getStatus());
-        assertSame(created, resp.getEntity());
-        verify(mockService).upsertBook(
-                null,
-                "Test Driven Development",
-                "Kent Beck",
-                categoryName,
-                3,
-                "A book about TDD",
-                "English",
-                true,
-                inactiveDate,
-                "Addison-Wesley",
-                publisherDate);
+    @Test
+    void updateMissingIdReturnsNotFound() {
+        UpdateBookDTO update = new UpdateBookDTO();
+        Response response = controller.updateBook(update);
+        assertThat(response.getStatus()).isEqualTo(404);
+        ProblemDetails details = (ProblemDetails) response.getEntity();
+        assertThat(details.getTitle()).isEqualTo("Missing book id");
     }
 }

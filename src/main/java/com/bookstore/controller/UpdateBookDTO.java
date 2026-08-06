@@ -4,6 +4,7 @@ public class UpdateBookDTO {
     private String Id;
     private int quantity;
     private boolean active;
+    private java.util.Date inactiveDate;
 
     public UpdateBookDTO() {}
 
@@ -29,5 +30,13 @@ public class UpdateBookDTO {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public java.util.Date getInactiveDate() {
+        return inactiveDate;
+    }
+
+    public void setInactiveDate(java.util.Date inactiveDate) {
+        this.inactiveDate = inactiveDate;
     }
 }

@@ -1,0 +1,198 @@
+openapi: 3.0.3
+info:
+  title: Bookstore API
+  version: 0.1.0
+  description: |
+    Internal inventory API for the bookstore service. Covers Create, List, Get, and Discontinue operations.
+servers:
+  - url: http://localhost:8080/api
+paths:
+  /books:
+    post:
+      summary: Create or replace a book record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookRequest'
+      responses:
+        '201':
+          description: Book created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Missing mandatory title
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      summary: List books optionally filtered by category name
+      parameters:
+        - name: category
+          in: query
+          description: Exact category name (case-sensitive). Falls back to all books when not set or unmatched.
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Book list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+  /books/single:
+    get:
+      summary: Get a single book by id or name
+      parameters:
+        - name: id
+          in: query
+          description: Book id (hex string). Matching logic compares string equality and normalizes whitespace.
+          required: false
+          schema:
+            type: string
+        - name: name
+          in: query
+          description: Book title (exact). If provided, the first matching book is returned.
+          required: false
+          schema:
+            type: string
+        - name: author
+          in: query
+          description: Returns 501 Not Implemented; filtering by author is planned in Milestone 3.
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Book or null
+          content:
+            application/json:
+              schema:
+                nullable: true
+                $ref: '#/components/schemas/Book'
+        '501':
+          description: Author filtering is not implemented yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /books:
+    put:
+      summary: Update quantity or discontinue a book
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookRequest'
+      responses:
+        '201':
+          description: Book data returned (the document is rewritten in MongoDB)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '404':
+          description: Missing required id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        id:
+          type: string
+          description: ObjectId hex string
+        title:
+          type: string
+        author:
+          type: string
+        categoryId:
+          type: integer
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+        inactiveDate:
+          type: string
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: string
+          format: date
+      required:
+        - id
+        - title
+        - author
+        - quantity
+        - categoryId
+        - active
+    CreateBookRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Mandatory, otherwise controller rejects with 404
+        author:
+          type: string
+        categoryId:
+          type: string
+          description: Must match one of the six static categories; otherwise creation throws an exception.
+        quantity:
+          type: integer
+          default: 0
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+          default: true
+        inactiveDate:
+          type: string
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: string
+          format: date
+      required:
+        - title
+    UpdateBookRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Required; controller rejects with 404 when missing.
+        quantity:
+          type: integer
+        active:
+          type: boolean
+      required:
+        - id
+    ErrorResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        status:
+          type: integer
