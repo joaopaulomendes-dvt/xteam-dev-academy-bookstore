@@ -3,6 +3,7 @@ package com.bookstore.controller;
 import com.bookstore.model.Book;
 import com.bookstore.service.BookService;
 import jakarta.ws.rs.*;
+import com.bookstore.exception.ProblemDetails;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -37,8 +38,9 @@ public class BookController {
     @Path("/single")
     public Response getBook(@QueryParam("id") String Id, @QueryParam("name") String name, @QueryParam("author") String author) {
         if (author != null) {
-            // TODO endpoint already prepared for new filter. When you develop the author support create the filter by author
-            throw new RuntimeException("Filtering by author is not implemented yet");
+            return buildProblemResponse(Response.Status.NOT_IMPLEMENTED,
+                    "Author filtering pending",
+                    "Filtering by author is scheduled for Milestone 3 and is not implemented in Milestone 2.");
         }
 
         var result = bookService.getBook(Id, name);
@@ -59,12 +61,14 @@ public class BookController {
                     null,
                     null,
                     request.isActive(),
-                    null,
+                    request.getInactiveDate(),
                     null,
                     null);
             return Response.status(Response.Status.CREATED).entity(created).build();
         } else {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return buildProblemResponse(Response.Status.NOT_FOUND,
+                    "Missing book id",
+                    "PUT /books requires an id parameter.");
         }
     }
 
@@ -87,7 +91,14 @@ public class BookController {
                     request.getPublisherDate());
             return Response.status(Response.Status.CREATED).entity(created).build();
         } else {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return buildProblemResponse(Response.Status.BAD_REQUEST,
+                    "Missing title",
+                    "Create /books requires a non-null title.");
         }
+    }
+
+    private Response buildProblemResponse(Response.Status status, String title, String detail) {
+        ProblemDetails problem = new ProblemDetails(title, detail, status.getStatusCode());
+        return Response.status(status).entity(problem).build();
     }
 }

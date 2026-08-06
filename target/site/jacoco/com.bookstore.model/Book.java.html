@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Book.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookstore-java</a> &gt; <a href="index.source.html" class="el_package">com.bookstore.model</a> &gt; <span class="el_source">Book.java</span></div><h1>Book.java</h1><pre class="source lang-java linenums">package com.bookstore.model;
+
+import java.util.Date;
+
+public class Book {
+    private String id;
+    private String title;
+    private String author;
+    private int categoryId;
+    private int quantity;
+    private String description;
+    private String language;
+
+<span class="fc" id="L14">    private boolean active = true;</span>
+    private Date inactiveDate;
+
+    private String publisher;
+    private Date publisherDate;
+
+<span class="fc" id="L20">    public Book() {</span>
+<span class="fc" id="L21">    }</span>
+
+    public String getId() {
+<span class="fc" id="L24">        return id;</span>
+    }
+
+    public void setId(String id) {
+<span class="fc" id="L28">        this.id = id;</span>
+<span class="fc" id="L29">    }</span>
+
+    public String getTitle() {
+<span class="fc" id="L32">        return title;</span>
+    }
+
+    public void setTitle(String title) {
+<span class="fc" id="L36">        this.title = title;</span>
+<span class="fc" id="L37">    }</span>
+
+    public String getAuthor() {
+<span class="fc" id="L40">        return author;</span>
+    }
+
+    public void setAuthor(String author) {
+<span class="fc" id="L44">        this.author = author;</span>
+<span class="fc" id="L45">    }</span>
+
+    public int getCategoryId() {
+<span class="fc" id="L48">        return categoryId;</span>
+    }
+
+    public void setCategoryId(int categoryId) {
+<span class="fc" id="L52">        this.categoryId = categoryId;</span>
+<span class="fc" id="L53">    }</span>
+
+    public int getQuantity() {
+<span class="fc" id="L56">        return quantity;</span>
+    }
+
+    public void setQuantity(int quantity) {
+<span class="fc" id="L60">        this.quantity = quantity;</span>
+<span class="fc" id="L61">    }</span>
+
+    public String getDescription() {
+<span class="fc" id="L64">        return description;</span>
+    }
+
+    public void setDescription(String description) {
+<span class="fc" id="L68">        this.description = description;</span>
+<span class="fc" id="L69">    }</span>
+
+    public String getLanguage() {
+<span class="fc" id="L72">        return language;</span>
+    }
+
+    public void setLanguage(String language) {
+<span class="fc" id="L76">        this.language = language;</span>
+<span class="fc" id="L77">    }</span>
+
+    public boolean isActive() {
+<span class="fc" id="L80">        return active;</span>
+    }
+
+    public void setActive(boolean active) {
+<span class="fc" id="L84">        this.active = active;</span>
+<span class="fc" id="L85">    }</span>
+
+    public Date getInactiveDate() {
+<span class="fc" id="L88">        return inactiveDate;</span>
+    }
+
+    public void setInactiveDate(Date inactiveDate) {
+<span class="fc" id="L92">        this.inactiveDate = inactiveDate;</span>
+<span class="fc" id="L93">    }</span>
+
+    public String getPublisher() {
+<span class="fc" id="L96">        return publisher;</span>
+    }
+
+    public void setPublisher(String publisher) {
+<span class="fc" id="L100">        this.publisher = publisher;</span>
+<span class="fc" id="L101">    }</span>
+
+    public Date getPublisherDate() {
+<span class="fc" id="L104">        return publisherDate;</span>
+    }
+
+    public void setPublisherDate(Date publisherDate) {
+<span class="fc" id="L108">        this.publisherDate = publisherDate;</span>
+<span class="fc" id="L109">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

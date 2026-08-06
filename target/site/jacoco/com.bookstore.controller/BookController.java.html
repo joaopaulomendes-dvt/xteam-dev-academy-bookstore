@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookstore-java</a> &gt; <a href="index.source.html" class="el_package">com.bookstore.controller</a> &gt; <span class="el_source">BookController.java</span></div><h1>BookController.java</h1><pre class="source lang-java linenums">package com.bookstore.controller;
+
+import com.bookstore.model.Book;
+import com.bookstore.service.BookService;
+import jakarta.ws.rs.*;
+import com.bookstore.exception.ProblemDetails;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+@Path(&quot;/books&quot;)
+@Produces(MediaType.APPLICATION_JSON)
+public class BookController {
+    private BookService bookService;
+
+<span class="nc" id="L15">    public BookController() {</span>
+<span class="nc" id="L16">        this.bookService = new BookService();</span>
+<span class="nc" id="L17">    }</span>
+
+<span class="fc" id="L19">    public BookController(BookService bookService) {</span>
+<span class="fc" id="L20">        this.bookService = bookService;</span>
+<span class="fc" id="L21">    }</span>
+
+    @GET
+    @Path(&quot;/health&quot;)
+    public Response health() {
+<span class="fc" id="L26">        return Response.status(Response.Status.OK).build();</span>
+    }
+
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response listBook(@QueryParam(&quot;category&quot;) String category) {
+<span class="fc" id="L32">        var result = bookService.getBookList(category);</span>
+<span class="fc" id="L33">        return Response.status(Response.Status.OK).entity(result).build();</span>
+    }
+
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path(&quot;/single&quot;)
+    public Response getBook(@QueryParam(&quot;id&quot;) String Id, @QueryParam(&quot;name&quot;) String name, @QueryParam(&quot;author&quot;) String author) {
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (author != null) {</span>
+<span class="fc" id="L41">            return buildProblemResponse(Response.Status.NOT_IMPLEMENTED,</span>
+                    &quot;Author filtering pending&quot;,
+                    &quot;Filtering by author is scheduled for Milestone 3 and is not implemented in Milestone 2.&quot;);
+        }
+
+<span class="fc" id="L46">        var result = bookService.getBook(Id, name);</span>
+<span class="fc" id="L47">        return Response.status(Response.Status.OK).entity(result).build();</span>
+    }
+
+    @PUT
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response updateBook(UpdateBookDTO request) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (request.getId() != null) {</span>
+<span class="fc" id="L55">            Book created = bookService.upsertBook(</span>
+<span class="fc" id="L56">                    request.getId(),</span>
+                    null,
+                    null,
+                    null,
+<span class="fc" id="L60">                    request.getQuantity(),</span>
+                    null,
+                    null,
+<span class="fc" id="L63">                    request.isActive(),</span>
+<span class="fc" id="L64">                    request.getInactiveDate(),</span>
+                    null,
+                    null);
+<span class="fc" id="L67">            return Response.status(Response.Status.CREATED).entity(created).build();</span>
+        } else {
+<span class="fc" id="L69">            return buildProblemResponse(Response.Status.NOT_FOUND,</span>
+                    &quot;Missing book id&quot;,
+                    &quot;PUT /books requires an id parameter.&quot;);
+        }
+    }
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createBook(CreateBookDTO request) {
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (request.getTitle() != null) {</span>
+<span class="fc" id="L80">            Book created = bookService.upsertBook(</span>
+                    null,
+<span class="fc" id="L82">                    request.getTitle(),</span>
+<span class="fc" id="L83">                    request.getAuthor(),</span>
+<span class="fc" id="L84">                    request.getCategoryId(),</span>
+<span class="fc" id="L85">                    request.getQuantity(),</span>
+<span class="fc" id="L86">                    request.getDescription(),</span>
+<span class="fc" id="L87">                    request.getLanguage(),</span>
+<span class="fc" id="L88">                    request.isActive(),</span>
+<span class="fc" id="L89">                    request.getInactiveDate(),</span>
+<span class="fc" id="L90">                    request.getPublisher(),</span>
+<span class="fc" id="L91">                    request.getPublisherDate());</span>
+<span class="fc" id="L92">            return Response.status(Response.Status.CREATED).entity(created).build();</span>
+        } else {
+<span class="fc" id="L94">            return buildProblemResponse(Response.Status.BAD_REQUEST,</span>
+                    &quot;Missing title&quot;,
+                    &quot;Create /books requires a non-null title.&quot;);
+        }
+    }
+
+    private Response buildProblemResponse(Response.Status status, String title, String detail) {
+<span class="fc" id="L101">        ProblemDetails problem = new ProblemDetails(title, detail, status.getStatusCode());</span>
+<span class="fc" id="L102">        return Response.status(status).entity(problem).build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

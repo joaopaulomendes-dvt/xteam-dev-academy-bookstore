@@ -1,0 +1,14 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+bookstore-java,com.bookstore.config,BookstoreConfig,4,41,3,1,0,15,2,6,0,6
+bookstore-java,com.bookstore.config,MongoClientProvider,38,17,8,0,11,6,6,2,2,2
+bookstore-java,com.bookstore,BookstoreApp,58,0,0,0,17,0,3,0,3,0
+bookstore-java,com.bookstore.filter,TraceIdFilter,3,35,3,3,1,11,3,3,0,3
+bookstore-java,com.bookstore.exception,ProblemDetails,25,18,0,0,11,7,7,3,7,3
+bookstore-java,com.bookstore.exception,ProblemDetailsMapper,0,52,0,4,0,10,0,4,0,2
+bookstore-java,com.bookstore.exception,BookNotFoundException,0,4,0,0,0,2,0,1,0,1
+bookstore-java,com.bookstore.service,BookService,16,458,7,43,4,109,9,25,2,7
+bookstore-java,com.bookstore.model,Book,0,83,0,0,0,36,0,23,0,23
+bookstore-java,com.bookstore.model,Category,11,68,0,0,5,14,3,4,3,4
+bookstore-java,com.bookstore.controller,BookController,8,129,0,6,3,34,1,10,1,7
+bookstore-java,com.bookstore.controller,UpdateBookDTO,0,31,0,0,0,13,0,9,0,9
+bookstore-java,com.bookstore.controller,CreateBookDTO,0,76,0,0,0,33,0,21,0,21

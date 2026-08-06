@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Category.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookstore-java</a> &gt; <a href="index.source.html" class="el_package">com.bookstore.model</a> &gt; <span class="el_source">Category.java</span></div><h1>Category.java</h1><pre class="source lang-java linenums">package com.bookstore.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Category {
+    private int id;
+    private String name;
+
+<span class="fc" id="L10">    public static final List&lt;Category&gt; STATIC_CATEGORIES = new ArrayList&lt;&gt;();</span>
+
+    static {
+<span class="fc" id="L13">        STATIC_CATEGORIES.add(new Category(1, &quot;Fiction&quot;));</span>
+<span class="fc" id="L14">        STATIC_CATEGORIES.add(new Category(2, &quot;Non-Fiction&quot;));</span>
+<span class="fc" id="L15">        STATIC_CATEGORIES.add(new Category(3, &quot;Science&quot;));</span>
+<span class="fc" id="L16">        STATIC_CATEGORIES.add(new Category(4, &quot;Biography&quot;));</span>
+<span class="fc" id="L17">        STATIC_CATEGORIES.add(new Category(5, &quot;Children&quot;));</span>
+<span class="fc" id="L18">        STATIC_CATEGORIES.add(new Category(6, &quot;Programming&quot;));</span>
+<span class="fc" id="L19">    }</span>
+
+<span class="nc" id="L21">    public Category() {}</span>
+
+<span class="fc" id="L23">    public Category(int id, String name) {</span>
+<span class="fc" id="L24">        this.id = id;</span>
+<span class="fc" id="L25">        this.name = name;</span>
+<span class="fc" id="L26">    }</span>
+
+    public int getId() {
+<span class="fc" id="L29">        return id;</span>
+    }
+
+    public void setId(int id) {
+<span class="nc" id="L33">        this.id = id;</span>
+<span class="nc" id="L34">    }</span>
+
+    public String getName() {
+<span class="fc" id="L37">        return name;</span>
+    }
+
+    public void setName(String name) {
+<span class="nc" id="L41">        this.name = name;</span>
+<span class="nc" id="L42">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

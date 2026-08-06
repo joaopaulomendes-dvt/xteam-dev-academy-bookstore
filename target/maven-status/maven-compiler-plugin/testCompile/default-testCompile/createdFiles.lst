@@ -1,0 +1,10 @@
+com/bookstore/service/BookServiceTest.class
+com/bookstore/integration/BookstoreIntegrationTest.class
+com/bookstore/controller/BookControllerTest.class
+com/bookstore/service/BookServiceTest$TestMongoClientProvider.class
+com/bookstore/filter/TraceIdFilterTest.class
+com/bookstore/service/BookServiceTest$SimpleMongoCursor.class
+com/bookstore/integration/BookstoreIntegrationTest$1.class
+com/bookstore/exception/ProblemDetailsMapperTest.class
+com/bookstore/service/BookServiceTest$SimpleFindIterable.class
+com/bookstore/config/BookstoreConfigTest.class

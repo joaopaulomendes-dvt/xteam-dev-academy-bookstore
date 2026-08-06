@@ -1,0 +1,13 @@
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/model/Category.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/controller/BookController.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/exception/ProblemDetailsMapper.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/controller/UpdateBookDTO.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/config/MongoClientProvider.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/service/BookService.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/BookstoreApp.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/exception/ProblemDetails.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/exception/BookNotFoundException.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/filter/TraceIdFilter.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/model/Book.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/controller/CreateBookDTO.java
+/home/omorente/hackathon/xteam-dev-academy-bookstore/src/main/java/com/bookstore/config/BookstoreConfig.java
