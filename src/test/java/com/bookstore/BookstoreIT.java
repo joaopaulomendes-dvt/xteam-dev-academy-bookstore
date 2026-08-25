@@ -43,6 +43,7 @@ class BookstoreIT {
         ResourceConfig rc = new ResourceConfig()
                 .register(JsonBindingFeature.class)
                 .register(com.bookstore.controller.BookController.class)
+                .register(com.bookstore.controller.AuthorController.class)
                 .register(com.bookstore.controller.OpenApiController.class)
                 .register(com.bookstore.controller.TraceIdFilter.class)
                 .register(com.bookstore.controller.GenericExceptionMapper.class);
@@ -99,6 +100,53 @@ class BookstoreIT {
                 .put(Entity.json("{\"id\":\"507f1f77bcf86cd799439011\"}"));
         assertEquals(400, response.getStatus());
         assertTrue(response.readEntity(String.class).contains("must be provided"));
+    }
+
+    @Test
+    @DisplayName("author lifecycle: create, list, get, name limit, soft-delete")
+    void authorLifecycle() {
+        Response create = client.target(base).path("authors").request()
+                .post(Entity.json("{\"name\":\"Kent Beck\",\"nationality\":\"American\"}"));
+        assertEquals(201, create.getStatus());
+        String author = create.readEntity(String.class);
+        String authorId = extract(author, "\"id\":\"", "\"");
+
+        Response tooLong = client.target(base).path("authors").request()
+                .post(Entity.json("{\"name\":\"" + "x".repeat(256) + "\"}"));
+        assertEquals(400, tooLong.getStatus());
+
+        Response list = client.target(base).path("authors").request().get();
+        assertEquals(200, list.getStatus());
+
+        Response get = client.target(base).path("authors/" + authorId).request().get();
+        assertEquals(200, get.getStatus());
+
+        Response linkBook = client.target(base).path("books").request()
+                .post(Entity.json("{\"title\":\"TDD\",\"author\":\"Kent Beck\","
+                        + "\"authorId\":\"" + authorId + "\",\"categoryId\":\"Programming\"}"));
+        assertEquals(201, linkBook.getStatus());
+
+        Response byAuthor = client.target(base).path("books")
+                .queryParam("authorId", authorId).request().get();
+        assertEquals(200, byAuthor.getStatus());
+        assertTrue(byAuthor.readEntity(String.class).contains("\"title\":\"TDD\""));
+
+        Response singleByAuthor = client.target(base).path("books/single")
+                .queryParam("author", authorId).request().get();
+        assertEquals(200, singleByAuthor.getStatus());
+        assertTrue(singleByAuthor.readEntity(String.class).contains("\"title\":\"TDD\""));
+
+        Response delete = client.target(base).path("authors/" + authorId).request().delete();
+        assertEquals(204, delete.getStatus());
+        // Soft-delete: record preserved (GET still 200, inactive, with deletedAt), hidden from the list.
+        Response afterDelete = client.target(base).path("authors/" + authorId).request().get();
+        assertEquals(200, afterDelete.getStatus());
+        String deletedBody = afterDelete.readEntity(String.class);
+        assertTrue(deletedBody.contains("\"active\":false"));
+        assertTrue(deletedBody.contains("\"deletedAt\""));
+        Response listAfterDelete = client.target(base).path("authors").request().get();
+        assertEquals(200, listAfterDelete.getStatus());
+        assertFalse(listAfterDelete.readEntity(String.class).contains("Kent Beck"));
     }
 
     @Test

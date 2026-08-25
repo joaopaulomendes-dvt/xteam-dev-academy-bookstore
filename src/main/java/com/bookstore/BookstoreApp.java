@@ -1,5 +1,6 @@
 package com.bookstore;
 
+import com.bookstore.controller.AuthorController;
 import com.bookstore.controller.BookController;
 import com.bookstore.controller.GenericExceptionMapper;
 import com.bookstore.controller.OpenApiController;
@@ -30,6 +31,7 @@ public class BookstoreApp {
         ResourceConfig rc = new ResourceConfig()
                 .register(JsonBindingFeature.class)
                 .register(BookController.class)
+                .register(AuthorController.class)
                 .register(OpenApiController.class)
                 .register(TraceIdFilter.class)
                 .register(GenericExceptionMapper.class);

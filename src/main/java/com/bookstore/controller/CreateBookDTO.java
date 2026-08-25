@@ -5,6 +5,7 @@ import java.util.Date;
 public class CreateBookDTO {
     private String title;
     private String author;
+    private String authorId;
     private String categoryId;
     private int quantity;
     private String description;
@@ -33,6 +34,16 @@ public class CreateBookDTO {
 
     public void setAuthor(String author) {
         this.author = author;
+    }
+
+    /** Returns the linked author entity id, when provided. */
+    public String getAuthorId() {
+        return authorId;
+    }
+
+    /** Links the new book to an author entity id. */
+    public void setAuthorId(String authorId) {
+        this.authorId = authorId;
     }
 
     public String getCategoryId() {

@@ -57,6 +57,7 @@ class BookServiceTest {
         return new Document("_id", new ObjectId(idHex))
                 .append("title", title)
                 .append("author", "Kent Beck")
+                .append("authorId", "507f1f77bcf86cd799439022")
                 .append("categoryId", categoryId)
                 .append("quantity", 2)
                 .append("description", "d")
@@ -120,6 +121,27 @@ class BookServiceTest {
         }
 
         @Test
+        void shouldQueryByAuthorIdWhenProvided() {
+            stubFindInto(bookDoc("507f1f77bcf86cd799439011", "Clean Code", 6));
+
+            ArrayList<Book> books = service.getBookList(null, "507f1f77bcf86cd799439022");
+
+            assertEquals(1, books.size());
+            assertEquals("507f1f77bcf86cd799439022", books.get(0).getAuthorId());
+            verify(collection).find(new Document("authorId", "507f1f77bcf86cd799439022"));
+        }
+
+        @Test
+        void shouldCombineCategoryAndAuthorIdInOneQuery() {
+            stubFindInto(bookDoc("507f1f77bcf86cd799439011", "Clean Code", 6));
+
+            service.getBookList("Programming", "507f1f77bcf86cd799439022");
+
+            verify(collection).find(new Document("categoryId", 6)
+                    .append("authorId", "507f1f77bcf86cd799439022"));
+        }
+
+        @Test
         void shouldReturnEmptyListWhenCategoryUnknown() {
             ArrayList<Book> books = service.getBookList("Unknown");
 
@@ -155,6 +177,24 @@ class BookServiceTest {
         }
 
         @Test
+        void shouldFindByAuthorId() {
+            stubFindFirst(bookDoc("507f1f77bcf86cd799439011", "Clean Code", 6));
+
+            Book book = service.getBook(null, null, "507f1f77bcf86cd799439022");
+
+            assertNotNull(book);
+            assertEquals("507f1f77bcf86cd799439022", book.getAuthorId());
+            verify(collection).find(new Document("authorId", "507f1f77bcf86cd799439022"));
+        }
+
+        @Test
+        void shouldReturnNullWhenAuthorUnknown() {
+            stubFindFirst(null);
+
+            assertNull(service.getBook(null, null, "507f1f77bcf86cd7994390ff"));
+        }
+
+        @Test
         void shouldReturnNullWhenNotFound() {
             stubFindFirst(null);
 
@@ -180,7 +220,7 @@ class BookServiceTest {
         @Test
         void shouldInsertAndReturnBookWithGeneratedId() {
             Book created = service.upsertBook(null, "Clean Code", "Robert C. Martin",
-                    "Programming", 5, "desc", "English", true, null, "Prentice Hall", null);
+                    null, "Programming", 5, "desc", "English", true, null, "Prentice Hall", null);
 
             verify(collection).insertOne(any(Document.class));
             assertNotNull(created);
@@ -192,9 +232,27 @@ class BookServiceTest {
         }
 
         @Test
+        void shouldStoreAuthorIdWhenProvided() {
+            Book created = service.upsertBook(null, "Clean Code", "Robert C. Martin",
+                    "507f1f77bcf86cd799439022", "Programming", 5, null, null, true, null, null, null);
+
+            verify(collection).insertOne(any(Document.class));
+            assertEquals("507f1f77bcf86cd799439022", created.getAuthorId());
+        }
+
+        @Test
+        void shouldCreateWithoutAuthorId() {
+            Book created = service.upsertBook(null, "Clean Code", null,
+                    null, "Programming", 5, null, null, true, null, null, null);
+
+            verify(collection).insertOne(any(Document.class));
+            assertNull(created.getAuthorId());
+        }
+
+        @Test
         void shouldAssignNoCategoryWhenCategoryUnknown() {
             Book created = service.upsertBook(null, "Clean Code", null,
-                    "Nope", 1, null, null, true, null, null, null);
+                    null, "Nope", 1, null, null, true, null, null, null);
 
             verify(collection).insertOne(any(Document.class));
             assertEquals(0, created.getCategoryId());
@@ -202,7 +260,7 @@ class BookServiceTest {
 
         @Test
         void shouldCreateWhenIdBlank() {
-            service.upsertBook("  ", "Clean Code", null, null, 1, null, null, true, null, null, null);
+            service.upsertBook("  ", "Clean Code", null, null, null, 1, null, null, true, null, null, null);
 
             verify(collection).insertOne(any(Document.class));
             verify(collection, never()).updateOne(any(Document.class), any(Document.class));

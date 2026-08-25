@@ -40,8 +40,9 @@ public class BookController {
      */
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    public Response listBook(@QueryParam("category") String category) {
-        return Response.ok(bookService.getBookList(category)).build();
+    public Response listBook(@QueryParam("category") String category,
+                             @QueryParam("authorId") String authorId) {
+        return Response.ok(bookService.getBookList(category, authorId)).build();
     }
 
     /**
@@ -49,8 +50,8 @@ public class BookController {
      *
      * @param id     optional book identifier
      * @param name   optional exact title
-     * @param author unsupported filter
-     * @return 200 with the book, 404 when not found, 400 when the author filter is used
+     * @param author optional author entity id (matches the {@code authorId} relation)
+     * @return 200 with the book, 404 when not found
      */
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -58,13 +59,7 @@ public class BookController {
     public Response getBook(@QueryParam("id") String id,
                             @QueryParam("name") String name,
                             @QueryParam("author") String author) {
-        if (author != null) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .type(ErrorResponse.MEDIA_TYPE)
-                    .entity(ErrorResponse.validation("Filtering by author is not implemented yet."))
-                    .build();
-        }
-        Book result = bookService.getBook(id, name);
+        Book result = bookService.getBook(id, name, author);
         if (result == null) {
             return Response.status(Response.Status.NOT_FOUND)
                     .type(ErrorResponse.MEDIA_TYPE)
@@ -129,6 +124,7 @@ public class BookController {
                 null,
                 request.getTitle(),
                 request.getAuthor(),
+                request.getAuthorId(),
                 request.getCategoryId(),
                 request.getQuantity(),
                 request.getDescription(),

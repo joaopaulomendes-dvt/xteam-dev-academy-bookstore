@@ -1,18 +1,17 @@
 # book-inventory Specification
 
 ## Purpose
-
 Book inventory capability: creating, listing, retrieving, and updating books with well-defined
-contracts, error behavior, documentation endpoints, and observability rules.
+contracts, error behavior, and data-integrity rules.
 
 ## Requirements
 
 ### Requirement: List books
-The system SHALL return all books, optionally filtered by category name, in a single database
-query.
+The system SHALL return all books, optionally filtered by category name and/or author id, in a
+single database query.
 
 #### Scenario: List without filter
-- **WHEN** a client calls `GET /api/books` without a category
+- **WHEN** a client calls `GET /api/books` without filters
 - **THEN** all books are returned with status 200
 
 #### Scenario: Filter by known category
@@ -23,19 +22,31 @@ query.
 - **WHEN** a client calls `GET /api/books?category=Unknown`
 - **THEN** an empty list is returned with status 200 (never the full catalog)
 
+#### Scenario: Filter by author
+- **WHEN** a client calls `GET /api/books?authorId={authorId}`
+- **THEN** only books whose `authorId` matches are returned, status 200
+
+#### Scenario: Combine filters
+- **WHEN** a client calls `GET /api/books?authorId={id}&category=Programming`
+- **THEN** only books matching both filters are returned, status 200
+
 ### Requirement: Get a single book
-The system SHALL retrieve a book by its identifier or its exact title.
+The system SHALL support retrieval by identifier, exact title, or author id.
 
 #### Scenario: Get by id
 - **WHEN** a client calls `GET /api/books/single?id={existingId}`
 - **THEN** the book with that identifier is returned with status 200
 
+#### Scenario: Get by author id
+- **WHEN** a client calls `GET /api/books/single?author={authorId}`
+- **THEN** a book whose `authorId` matches is returned with status 200
+
 #### Scenario: Book not found
-- **WHEN** a client queries by id or name that matches no book
+- **WHEN** a client queries by id, name, or author that matches no book
 - **THEN** status 404 is returned with a structured error body
 
 ### Requirement: Create a book
-The system SHALL create a book when a title is provided.
+The system SHALL create a book when a title is provided, optionally linked to an author entity.
 
 #### Scenario: Create successfully
 - **WHEN** a client posts a payload with a non-blank `title`
@@ -44,6 +55,14 @@ The system SHALL create a book when a title is provided.
 #### Scenario: Create with unknown category name
 - **WHEN** the payload contains a `categoryId` that matches no known category
 - **THEN** the book is created with no category assigned (no server error)
+
+#### Scenario: Create with authorId
+- **WHEN** the payload includes `authorId`
+- **THEN** the created book stores that reference and echoes it in the response
+
+#### Scenario: Create without authorId
+- **WHEN** the payload omits `authorId`
+- **THEN** the book is created with no author reference (backward compatible)
 
 #### Scenario: Reject missing title
 - **WHEN** the payload has no `title`
@@ -86,6 +105,33 @@ unexpected failures; raw stack traces SHALL NOT be exposed to clients.
 - **WHEN** any 4xx/5xx response is returned, including unhandled runtime failures
 - **THEN** the body is an RFC 7807 problem document and the media type is `application/problem+json`
 
+### Requirement: Configurable MongoDB connection
+The system SHALL resolve the MongoDB URI from the `mongo.uri` system property, then the `MONGO_URI`
+environment variable, then the default `mongodb://mongodb:27017`, and SHALL reuse a single shared
+client per service for database access.
+
+#### Scenario: Custom URI
+- **WHEN** the service starts with `MONGO_URI=mongodb://localhost:27017`
+- **THEN** database operations connect to that URI
+
+#### Scenario: System property override
+- **WHEN** the `mongo.uri` system property is set
+- **THEN** it takes precedence over the environment variable
+
+### Requirement: Java 21 runtime
+The project SHALL compile and run on Java 21 (LTS), in both the Maven build and the Docker image.
+
+#### Scenario: Build on Java 21
+- **WHEN** `mvn verify` runs on JDK 21
+- **THEN** compilation, tests, and the coverage report complete successfully
+
+### Requirement: Test coverage policy
+The business logic SHALL maintain at least 70% line coverage measured by JaCoCo.
+
+#### Scenario: Coverage gate
+- **WHEN** the test suite runs
+- **THEN** combined line coverage of `src/main/java` business logic is ≥70%
+
 ### Requirement: API documentation endpoints
 The system SHALL serve the OpenAPI specification and a Swagger UI viewer over HTTP.
 
@@ -109,30 +155,3 @@ single-line JSON.
 - **WHEN** any API request completes
 - **THEN** one single-line JSON log record is emitted containing at least timestamp, method, path,
   status, duration, and trace id
-
-### Requirement: Configurable MongoDB connection
-The system SHALL resolve the MongoDB URI from the `mongo.uri` system property, then the `MONGO_URI`
-environment variable, then the default `mongodb://mongodb:27017`, and SHALL reuse a single shared
-client for database access.
-
-#### Scenario: Custom URI
-- **WHEN** the service starts with `MONGO_URI=mongodb://localhost:27017`
-- **THEN** database operations connect to that URI
-
-#### Scenario: System property override
-- **WHEN** the `mongo.uri` system property is set
-- **THEN** it takes precedence over the environment variable
-
-### Requirement: Java 21 runtime
-The project SHALL compile and run on Java 21 (LTS), in both the Maven build and the Docker image.
-
-#### Scenario: Build on Java 21
-- **WHEN** `mvn verify` runs on JDK 21
-- **THEN** compilation, tests, and the coverage report complete successfully
-
-### Requirement: Test coverage policy
-The business logic SHALL maintain at least 70% line coverage measured by JaCoCo.
-
-#### Scenario: Coverage gate
-- **WHEN** the test suite runs
-- **THEN** combined line coverage of `src/main/java` business logic is ≥70%

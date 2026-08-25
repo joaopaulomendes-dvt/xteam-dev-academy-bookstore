@@ -68,21 +68,23 @@ the current date as `inactiveDate`. Discontinued books remain stored.
 
 ### 1. List Books — `GET /api/books?category=`
 
-- Without `category`: returns every book regardless of status.
+- Without filters: returns every book regardless of status.
 - With a valid category name: returns only books of that category.
 - With an unrecognized category name: returns an **empty** list (never the full catalog).
+- With `authorId`: returns only books linked to that author profile; combinable with `category`.
 
-### 2. Get a Book — `GET /api/books/single?id=&name=`
+### 2. Get a Book — `GET /api/books/single?id=&name=&author=`
 
-- Lookup works by exact title (`name`) and by `id`.
+- Lookup works by exact title (`name`), by `id`, and by author (`author` takes an
+  **author id** and matches the book-author link).
 - When nothing is found the API answers `404` with a clear message.
-- Filtering by `author` is **not available** yet (answers `400` with a clear message).
 
 ### 3. Create a Book — `POST /api/books`
 
 - `title` is mandatory; a request without it is rejected with a validation error (400).
 - Category must match one of the 6 fixed names; an unknown name creates the book
   with no category assigned.
+- An optional `authorId` links the book to an author profile (books without it keep working).
 - New books are active by default.
 
 ### 4. Update / Discontinue a Book — `PUT /api/books`
@@ -107,4 +109,36 @@ the current date as `inactiveDate`. Discontinued books remain stored.
 | 4 | List | ~~Unknown category returns all books~~ **FIXED (M2)** — returns empty list | Resolved |
 | 5 | Create | ~~Unknown category name crashes~~ **FIXED (M2)** — creates with no category | Resolved |
 | 6 | Errors | ~~Raw technical errors~~ **FIXED (M2)** — RFC 7807 problem-details for all failures incl. unexpected ones | Resolved |
-| 7 | Author | No author filtering/management | Planned — FEAT-010 (M3) |
+| 7 | Author | ~~No author filtering/management~~ **SHIPPED (M3/FEAT-010)** — author profiles + book filtering | Resolved |
+
+---
+
+## 5. Author Operations (FEAT-010)
+
+### 5.1 Create an Author — `POST /api/authors`
+
+- `name` is mandatory (400 when missing) and limited to **255 characters** (400 beyond that).
+- Optional: `birthDate`, `nationality`, `email`.
+- New authors are active; `createdAt`/`updatedAt` are set automatically.
+
+### 5.2 List Authors — `GET /api/authors`
+
+- Returns only active authors (soft-deleted excluded).
+
+### 5.3 Get an Author — `GET /api/authors/{id}`
+
+- 200 with the profile; 404 when unknown.
+
+### 5.4 Soft-Delete an Author — `DELETE /api/authors/{id}`
+
+- Marks the author inactive, records the deletion date (`deletedAt`) and refreshes
+  `updatedAt`; the record is preserved.
+- The author disappears from listings; linked books are unaffected.
+
+### 5.5 Filter Books by Author
+
+- `GET /api/books?authorId={id}` — books linked to that author (combinable with `?category=`).
+- `GET /api/books/single?author={id}` — a book linked to that author id.
+
+> **Note**: duplicate author names are allowed; `authorId` at book create is not validated
+> against existing authors (dangling references possible).

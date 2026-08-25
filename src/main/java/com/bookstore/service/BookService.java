@@ -22,6 +22,7 @@ import static com.bookstore.model.Category.STATIC_CATEGORIES;
  * property, then the {@code MONGO_URI} environment variable, then the default
  * {@code mongodb://mongodb:27017}. Query filters are pushed into MongoDB instead of
  * filtering in memory. Updates are partial: only supplied fields are written.
+ * Books optionally reference an author entity via {@code authorId}.
  */
 public class BookService {
 
@@ -69,14 +70,32 @@ public class BookService {
      * @return the matching books
      */
     public ArrayList<Book> getBookList(String category) {
-        if (category == null) {
+        return getBookList(category, null);
+    }
+
+    /**
+     * Lists books filtered by category name and/or author id, in a single query.
+     *
+     * @param category optional category name; unknown names return an empty list
+     * @param authorId optional author entity id
+     * @return the matching books
+     */
+    public ArrayList<Book> getBookList(String category, String authorId) {
+        if (category == null && authorId == null) {
             return listBooks();
         }
-        Category c = validateCategory(category);
-        if (c == null) {
-            return new ArrayList<>();
+        Document query = new Document();
+        if (category != null) {
+            Category c = validateCategory(category);
+            if (c == null) {
+                return new ArrayList<>();
+            }
+            query.append("categoryId", c.getId());
         }
-        return toList(getCollection().find(new Document("categoryId", c.getId())));
+        if (authorId != null) {
+            query.append("authorId", authorId);
+        }
+        return toList(getCollection().find(query));
     }
 
     /** Lists all books. */
@@ -100,9 +119,22 @@ public class BookService {
      * @return the book, or {@code null} when not found or when the id is invalid
      */
     public Book getBook(String id, String name) {
+        return getBook(id, name, null);
+    }
+    /**
+     * Finds a single book by exact title, author entity id, or identifier.
+     *
+     * @param id     optional book identifier (MongoDB ObjectId hex string)
+     * @param name   optional exact title
+     * @param author optional author entity id (matches the {@code authorId} relation)
+     * @return the book, or {@code null} when not found or when the id is invalid
+     */
+    public Book getBook(String id, String name, String author) {
         Document query = null;
         if (name != null) {
             query = new Document("title", name);
+        } else if (author != null) {
+            query = new Document("authorId", author);
         } else if (id != null && ObjectId.isValid(id)) {
             query = new Document("_id", new ObjectId(id));
         }
@@ -132,45 +164,25 @@ public class BookService {
     public Book upsertBook(String id, String title, String author, String categoryId, int quantity,
                            String description, String language, boolean active, Date inactiveDate,
                            String publisher, Date publisherDate) {
+        return upsertBook(id, title, author, null, categoryId, quantity, description, language,
+                active, inactiveDate, publisher, publisherDate);
+    }
+
+    /**
+     * Creates a book (id blank) or updates quantity/active status of an existing book,
+     * optionally linking the new book to an author entity.
+     *
+     * @param authorId optional author entity id (create only)
+     * @return the persisted book, or {@code null} when updating a non-existent or invalid id
+     */
+    public Book upsertBook(String id, String title, String author, String authorId, String categoryId,
+                           int quantity, String description, String language, boolean active,
+                           Date inactiveDate, String publisher, Date publisherDate) {
         if (id == null || id.isBlank()) {
-            return createBook(title, author, categoryId, quantity, description, language,
+            return createBook(title, author, authorId, categoryId, quantity, description, language,
                     active, inactiveDate, publisher, publisherDate);
         }
         return updateBook(id, quantity, active);
-    }
-
-    private Book createBook(String title, String author, String categoryId, int quantity,
-                            String description, String language, boolean active, Date inactiveDate,
-                            String publisher, Date publisherDate) {
-        ObjectId oid = new ObjectId();
-        Book b = new Book();
-        b.setId(oid.toHexString());
-        b.setTitle(title);
-        b.setAuthor(author);
-        Category category = categoryId != null ? validateCategory(categoryId) : null;
-        b.setCategoryId(category != null ? category.getId() : 0);
-        b.setQuantity(quantity);
-        b.setDescription(description);
-        b.setLanguage(language);
-        b.setActive(active);
-        b.setInactiveDate(inactiveDate);
-        b.setPublisher(publisher);
-        b.setPublisherDate(publisherDate);
-
-        Document doc = new Document("_id", oid)
-                .append("title", b.getTitle())
-                .append("author", b.getAuthor())
-                .append("categoryId", b.getCategoryId())
-                .append("quantity", b.getQuantity())
-                .append("description", b.getDescription())
-                .append("language", b.getLanguage())
-                .append("active", b.isActive())
-                .append("inactiveDate", b.getInactiveDate())
-                .append("publisher", b.getPublisher())
-                .append("publisherDate", b.getPublisherDate());
-
-        getCollection().insertOne(doc);
-        return b;
     }
 
     /**
@@ -217,6 +229,42 @@ public class BookService {
         return b;
     }
 
+    private Book createBook(String title, String author, String authorId, String categoryId,
+                            int quantity, String description, String language, boolean active,
+                            Date inactiveDate, String publisher, Date publisherDate) {
+        ObjectId oid = new ObjectId();
+        Book b = new Book();
+        b.setId(oid.toHexString());
+        b.setTitle(title);
+        b.setAuthor(author);
+        b.setAuthorId(authorId);
+        Category category = categoryId != null ? validateCategory(categoryId) : null;
+        b.setCategoryId(category != null ? category.getId() : 0);
+        b.setQuantity(quantity);
+        b.setDescription(description);
+        b.setLanguage(language);
+        b.setActive(active);
+        b.setInactiveDate(inactiveDate);
+        b.setPublisher(publisher);
+        b.setPublisherDate(publisherDate);
+
+        Document doc = new Document("_id", oid)
+                .append("title", b.getTitle())
+                .append("author", b.getAuthor())
+                .append("authorId", b.getAuthorId())
+                .append("categoryId", b.getCategoryId())
+                .append("quantity", b.getQuantity())
+                .append("description", b.getDescription())
+                .append("language", b.getLanguage())
+                .append("active", b.isActive())
+                .append("inactiveDate", b.getInactiveDate())
+                .append("publisher", b.getPublisher())
+                .append("publisherDate", b.getPublisherDate());
+
+        getCollection().insertOne(doc);
+        return b;
+    }
+
     /**
      * Looks up a category by name.
      *
@@ -237,6 +285,7 @@ public class BookService {
         b.setId(doc.getObjectId("_id").toHexString());
         b.setTitle(doc.getString("title"));
         b.setAuthor(doc.getString("author"));
+        b.setAuthorId(doc.getString("authorId"));
         Integer quantity = doc.getInteger("quantity");
         b.setQuantity(quantity != null ? quantity : 0);
         Integer categoryId = doc.getInteger("categoryId");

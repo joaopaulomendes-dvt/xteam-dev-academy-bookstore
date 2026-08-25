@@ -50,24 +50,35 @@ class BookControllerTest {
         void shouldReturn200WithAllBooksWhenNoCategory() {
             ArrayList<Book> books = new ArrayList<>();
             books.add(buildBook("Clean Code"));
-            when(bookService.getBookList(null)).thenReturn(books);
+            when(bookService.getBookList(null, null)).thenReturn(books);
 
-            Response response = controller.listBook(null);
+            Response response = controller.listBook(null, null);
 
             assertEquals(200, response.getStatus());
             assertSame(books, response.getEntity());
-            verify(bookService).getBookList(null);
+            verify(bookService).getBookList(null, null);
         }
 
         @Test
         void shouldReturn200WithFilteredList() {
             ArrayList<Book> books = new ArrayList<>();
-            when(bookService.getBookList("Programming")).thenReturn(books);
+            when(bookService.getBookList("Programming", null)).thenReturn(books);
 
-            Response response = controller.listBook("Programming");
+            Response response = controller.listBook("Programming", null);
 
             assertEquals(200, response.getStatus());
-            verify(bookService).getBookList("Programming");
+            verify(bookService).getBookList("Programming", null);
+        }
+
+        @Test
+        void shouldReturn200WhenAuthorIdFilterProvided() {
+            ArrayList<Book> books = new ArrayList<>();
+            when(bookService.getBookList(null, "507f1f77bcf86cd799439022")).thenReturn(books);
+
+            Response response = controller.listBook(null, "507f1f77bcf86cd799439022");
+
+            assertEquals(200, response.getStatus());
+            verify(bookService).getBookList(null, "507f1f77bcf86cd799439022");
         }
     }
 
@@ -78,7 +89,7 @@ class BookControllerTest {
         @Test
         void shouldReturn200WhenFoundByName() {
             Book book = buildBook("Clean Code");
-            when(bookService.getBook(null, "Clean Code")).thenReturn(book);
+            when(bookService.getBook(null, "Clean Code", null)).thenReturn(book);
 
             Response response = controller.getBook(null, "Clean Code", null);
 
@@ -89,7 +100,7 @@ class BookControllerTest {
         @Test
         void shouldReturn200WhenFoundById() {
             Book book = buildBook("Clean Code");
-            when(bookService.getBook("507f1f77bcf86cd799439011", null)).thenReturn(book);
+            when(bookService.getBook("507f1f77bcf86cd799439011", null, null)).thenReturn(book);
 
             Response response = controller.getBook("507f1f77bcf86cd799439011", null, null);
 
@@ -99,7 +110,7 @@ class BookControllerTest {
 
         @Test
         void shouldReturn404WhenNotFound() {
-            when(bookService.getBook("507f1f77bcf86cd799439011", null)).thenReturn(null);
+            when(bookService.getBook("507f1f77bcf86cd799439011", null, null)).thenReturn(null);
 
             Response response = controller.getBook("507f1f77bcf86cd799439011", null, null);
 
@@ -108,13 +119,23 @@ class BookControllerTest {
         }
 
         @Test
-        void shouldReturn400WhenAuthorFilterUsed() {
-            Response response = controller.getBook(null, null, "Kent Beck");
+        void shouldReturn200WhenFoundByAuthorId() {
+            Book book = buildBook("Clean Code");
+            when(bookService.getBook(null, null, "507f1f77bcf86cd799439022")).thenReturn(book);
 
-            assertEquals(400, response.getStatus());
-            ErrorResponse error = (ErrorResponse) response.getEntity();
-            assertEquals("Filtering by author is not implemented yet.", error.getDetail());
-            verifyNoInteractions(bookService);
+            Response response = controller.getBook(null, null, "507f1f77bcf86cd799439022");
+
+            assertEquals(200, response.getStatus());
+            assertSame(book, response.getEntity());
+        }
+
+        @Test
+        void shouldReturn404WhenAuthorUnknown() {
+            when(bookService.getBook(null, null, "507f1f77bcf86cd7994390ff")).thenReturn(null);
+
+            Response response = controller.getBook(null, null, "507f1f77bcf86cd7994390ff");
+
+            assertEquals(404, response.getStatus());
         }
     }
 
@@ -211,13 +232,14 @@ class BookControllerTest {
         void shouldReturn201WhenCreated() {
             Book created = buildBook("Test Driven Development");
             when(bookService.upsertBook(isNull(), eq("Test Driven Development"), eq("Kent Beck"),
-                    eq("Programming"), eq(3), eq("A book about TDD"), eq("English"), eq(true),
-                    any(), eq("Addison-Wesley"), any()))
+                    eq("507f1f77bcf86cd799439022"), eq("Programming"), eq(3), eq("A book about TDD"),
+                    eq("English"), eq(true), any(), eq("Addison-Wesley"), any()))
                     .thenReturn(created);
 
             CreateBookDTO request = new CreateBookDTO();
             request.setTitle("Test Driven Development");
             request.setAuthor("Kent Beck");
+            request.setAuthorId("507f1f77bcf86cd799439022");
             request.setCategoryId("Programming");
             request.setQuantity(3);
             request.setDescription("A book about TDD");

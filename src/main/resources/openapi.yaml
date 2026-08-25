@@ -3,13 +3,13 @@ info:
   title: Bookstore API
   description: |
     REST API for managing a bookstore inventory. Supports creating, listing,
-    retrieving, and updating books.
+    retrieving, and updating books, plus author management (FEAT-010).
 
     Errors follow RFC 7807 (problem-details, `application/problem+json`) with a
     per-occurrence trace id in `instance`. Every response carries an `X-Trace-Id`
     header. The spec itself is served at `GET /api/openapi.yaml` with a Swagger UI
     at `GET /api/swagger-ui`.
-  version: 0.1.1
+  version: 0.2.0
 
 servers:
   - url: http://localhost:8080/api
@@ -18,6 +18,8 @@ servers:
 tags:
   - name: Books
     description: Book inventory management operations
+  - name: Authors
+    description: Author management operations (FEAT-010)
   - name: Documentation
     description: Served API documentation
 
@@ -49,6 +51,13 @@ paths:
           schema:
             type: string
             example: Programming
+        - name: authorId
+          in: query
+          required: false
+          description: Filter by author entity id (combinable with category).
+          schema:
+            type: string
+            example: 507f1f77bcf86cd799439022
       responses:
         '200':
           description: List of books (empty when the category is unknown)
@@ -146,8 +155,8 @@ paths:
       tags: [Books]
       summary: Get a single book
       description: |
-        Retrieves a single book by id or exact title. When nothing matches,
-        404 is returned. The `author` filter is not implemented (400).
+        Retrieves a single book by id, exact title, or author entity id. When
+        nothing matches, 404 is returned.
       operationId: getBook
       parameters:
         - name: id
@@ -165,9 +174,10 @@ paths:
         - name: author
           in: query
           required: false
-          description: Not implemented — returns 400.
+          description: Author entity id; returns a book linked to that author via `authorId`.
           schema:
             type: string
+            example: 507f1f77bcf86cd799439022
       responses:
         '200':
           description: Book found
@@ -175,14 +185,109 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Book'
-        '400':
-          description: Author filter used (not implemented)
+        '404':
+          description: Book not found
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /authors:
+    get:
+      tags: [Authors]
+      summary: List active authors
+      description: Returns authors with `active=true`; soft-deleted authors are excluded.
+      operationId: listAuthors
+      responses:
+        '200':
+          description: Active authors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Author'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Authors]
+      summary: Create an author
+      description: Creates an author profile. `name` is required (400 when missing); timestamps are set automatically.
+      operationId: createAuthor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAuthorRequest'
+      responses:
+        '201':
+          description: Author created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          description: Name missing or blank
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /authors/{id}:
+    get:
+      tags: [Authors]
+      summary: Get an author by id
+      operationId: getAuthor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Author id (MongoDB ObjectId hex string).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Author found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
         '404':
-          description: Book not found
+          description: Author not found (unknown or invalid id)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Authors]
+      summary: Soft-delete an author
+      description: Marks the author `active=false`, records `deletedAt` and refreshes `updatedAt`; the record is preserved and linked books are unaffected.
+      operationId: deleteAuthor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Author id (MongoDB ObjectId hex string).
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Author soft-deleted
+        '404':
+          description: Author not found (unknown or invalid id)
           content:
             application/problem+json:
               schema:
@@ -218,6 +323,49 @@ paths:
 
 components:
   schemas:
+    Author:
+      type: object
+      properties:
+        id:
+          type: string
+          description: MongoDB ObjectId hex string.
+        name:
+          type: string
+          description: Author full name (max 255).
+        birthDate:
+          type: [string, "null"]
+          format: date-time
+        nationality:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+        active:
+          type: boolean
+          description: false = soft-deleted.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Soft-delete timestamp; null while the author is active.
+
+    CreateAuthorRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        birthDate:
+          type: [string, "null"]
+          format: date-time
+        nationality:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
     Book:
       type: object
       properties:
@@ -228,6 +376,10 @@ components:
           type: string
         author:
           type: string
+          description: Legacy author name (retained for compatibility).
+        authorId:
+          type: [string, "null"]
+          description: Linked Author entity id (preferred over the author string).
         categoryId:
           type: integer
           description: Numeric category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming; 0=none).
@@ -256,6 +408,9 @@ components:
           type: string
         author:
           type: string
+        authorId:
+          type: [string, "null"]
+          description: Author entity id to link (optional).
         categoryId:
           type: string
           description: Category NAME (e.g. "Programming"), despite the field name.

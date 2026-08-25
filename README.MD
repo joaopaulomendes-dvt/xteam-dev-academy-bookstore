@@ -1,7 +1,8 @@
 # Bookstore API
 
 A RESTful book inventory management API built with Java 21 and MongoDB
-(Jersey/Grizzly, JAX-RS). Supports creating, updating, retrieving, and listing books.
+(Jersey/Grizzly, JAX-RS). Supports creating, updating, retrieving, and listing books,
+plus author management (FEAT-010).
 
 ## Prerequisites
 
@@ -32,18 +33,23 @@ The API is served at `http://localhost:8080/api`.
 | Functional docs | [`docs/FUNCTIONAL.md`](docs/FUNCTIONAL.md) |
 | Technical docs | [`docs/TECHNICAL.md`](docs/TECHNICAL.md) |
 | Changelog (M2) | [`docs/CHANGELOG-milestone-2.md`](docs/CHANGELOG-milestone-2.md) |
+| Release (M3/FEAT-010) | [`docs/CHANGELOG-feat-010.md`](docs/CHANGELOG-feat-010.md) |
 
 ## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/books/health` | Health check |
-| `GET` | `/api/books?category=` | List books (unknown category → empty list) |
-| `GET` | `/api/books/single?id=&name=` | Get a book by id or exact title |
-| `POST` | `/api/books` | Create a book (`title` required) |
+| `GET` | `/api/books?category=&authorId=` | List books (unknown category → empty list) |
+| `GET` | `/api/books/single?id=&name=&author=` | Get a book by id, exact title or author id |
+| `POST` | `/api/books` | Create a book (`title` required, optional `authorId`) |
+| `PUT` | `/api/books` | Partial update (`id` + at least one of `quantity`/`active`) |
+| `POST` | `/api/authors` | Create an author (`name` required, max 255) |
+| `GET` | `/api/authors` | List active authors (soft-deleted excluded) |
+| `GET` | `/api/authors/{id}` | Get an author |
+| `DELETE` | `/api/authors/{id}` | Soft-delete an author |
 | `GET` | `/api/openapi.yaml` | Served OpenAPI specification |
 | `GET` | `/api/swagger-ui` | Swagger UI |
-| `PUT` | `/api/books` | Partial update (`id` + at least one of `quantity`/`active`) |
 
 ## Testing
 

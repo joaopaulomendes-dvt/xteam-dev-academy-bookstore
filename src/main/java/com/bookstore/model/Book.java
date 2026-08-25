@@ -6,6 +6,7 @@ public class Book {
     private String id;
     private String title;
     private String author;
+    private String authorId;
     private int categoryId;
     private int quantity;
     private String description;
@@ -42,6 +43,16 @@ public class Book {
 
     public void setAuthor(String author) {
         this.author = author;
+    }
+
+    /** Returns the linked author entity id, when set. */
+    public String getAuthorId() {
+        return authorId;
+    }
+
+    /** Links this book to an author entity id. */
+    public void setAuthorId(String authorId) {
+        this.authorId = authorId;
     }
 
     public int getCategoryId() {
