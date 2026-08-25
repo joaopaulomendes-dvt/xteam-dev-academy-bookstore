@@ -1,0 +1,243 @@
+openapi: 3.1.0
+info:
+  title: Bookstore API
+  description: |
+    REST API for managing a bookstore inventory. Supports creating, listing,
+    retrieving, and updating books.
+
+    > Status: documentation of the **legacy API as-is** (Milestone 1 baseline).
+    > Known non-conformities are tracked in `docs/TECHNICAL.md` (Tech Debt Register)
+    > and are resolved in Milestone 2.
+  version: 0.1.0
+
+servers:
+  - url: http://localhost:8080/api
+    description: Local development server
+
+tags:
+  - name: Books
+    description: Book inventory management operations
+
+paths:
+  /books/health:
+    get:
+      tags: [Books]
+      summary: Health check
+      description: Returns 200 OK if the service is running. Does not verify MongoDB connectivity.
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is running
+
+  /books:
+    get:
+      tags: [Books]
+      summary: List books
+      description: |
+        Returns books in the inventory, optionally filtered by category name.
+
+        **Known issue (TD-005)**: if an unrecognized category name is provided,
+        all books are returned instead of an empty list.
+      operationId: listBooks
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Filter by category name (case-sensitive). Known categories — Fiction, Non-Fiction, Science, Biography, Children, Programming.
+          schema:
+            type: string
+            example: Programming
+      responses:
+        '200':
+          description: List of books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+        '500':
+          description: Internal server error (raw exception — TD-008)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Books]
+      summary: Create a book
+      description: |
+        Creates a new book in the inventory. The `title` field is expected.
+
+        **Known issue (TD-012)**: if `title` is missing the endpoint currently
+        returns **404** instead of 400.
+        **Known issue (TD-006)**: `categoryId` must match a category *name* (e.g. `"Programming"`),
+        despite the field name; an unknown value currently causes a server error (NPE).
+      operationId: createBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookRequest'
+      responses:
+        '201':
+          description: Book created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '404':
+          description: Returned (incorrectly) when title is missing — TD-012
+        '500':
+          description: Internal server error (raw exception — TD-004/TD-008)
+
+    put:
+      tags: [Books]
+      summary: Update a book (quantity / status)
+      description: |
+        Updates the `quantity` and/or `active` status of an existing book.
+        The book `id` must be present in the request body.
+
+        **Known issue (TD-004)**: the update writes `_id` inside `$set`,
+        which MongoDB rejects — the update does not persist.
+        **Known issue (TD-013)**: returns **201 Created** on success instead of 200.
+        **Known issue (TD-013)**: returns **404** when `id` is missing instead of 400.
+        When `active=false`, `inactiveDate` is set to the current date.
+      operationId: updateBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookRequest'
+      responses:
+        '201':
+          description: Returned (incorrectly) on success — TD-013
+        '404':
+          description: Returned when `id` is missing or the book does not exist
+        '500':
+          description: Internal server error (MongoDB immutable `_id` error — TD-update)
+
+  /books/single:
+    get:
+      tags: [Books]
+      summary: Get a single book
+      description: |
+        Retrieves a single book by ID or exact title.
+
+        **Known issue (TD-003)**: ID lookup compares strings with `==`, so lookup
+        by ID effectively never matches — only title lookup works.
+        **Known issue**: passing `author` throws an unhandled
+        RuntimeException (filter not implemented — functional gap, see
+        `docs/FUNCTIONAL.md`; resolved by FEAT-010 in Milestone 3).
+        **Known issue (TD-013)**: when no book matches, returns 200 with an empty body
+        instead of 404.
+      operationId: getBook
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Book ID (MongoDB ObjectId hex string).
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: false
+          description: Exact book title.
+          schema:
+            type: string
+        - name: author
+          in: query
+          required: false
+          description: Not implemented — currently throws an error (functional gap; FEAT-010 in Milestone 3).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Book found (body may be empty when nothing matches — known issue)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '500':
+          description: Internal server error (raw exception — TD-004/TD-008)
+
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        id:
+          type: string
+          description: MongoDB ObjectId hex string.
+        title:
+          type: string
+        author:
+          type: string
+        categoryId:
+          type: integer
+          description: Numeric category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming).
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+        inactiveDate:
+          type: [string, "null"]
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: [string, "null"]
+          format: date-time
+
+    CreateBookRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        categoryId:
+          type: string
+          description: Category NAME (e.g. "Programming"), despite the field name.
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+        inactiveDate:
+          type: [string, "null"]
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: [string, "null"]
+          format: date-time
+
+    UpdateBookRequest:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: Book ID to update (MongoDB ObjectId hex string).
+        quantity:
+          type: integer
+        active:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      description: Placeholder — legacy API returns raw exceptions; structured errors land in Milestone 2.
+      properties:
+        message:
+          type: string
