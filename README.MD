@@ -1,19 +1,68 @@
-# Bookstore
+# Bookstore API
 
-Basic API using Java 11 and MongoDB.
+A RESTful book inventory management API built with Java 21 and MongoDB
+(Jersey/Grizzly, JAX-RS). Supports creating, updating, retrieving, and listing books.
 
-The bookstore DB is built on MongoDB.
+## Prerequisites
 
-This API manages book inventory in a bookstore. 
-List books and Create new ones are some of the supported operations.
+- Java 21 (LTS)
+- Maven 3.9+
+- Docker & Docker Compose
 
-
-## Use docker compose to run the application
+## Getting Started
 
 ```bash
-docker-compose up
-``` 
+docker-compose up -d
+curl http://localhost:8080/api/books/health
+```
 
+The API is served at `http://localhost:8080/api`.
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MONGO_URI` | `mongodb://mongodb:27017` | MongoDB connection URI |
+
+## API Documentation
+
+| Resource | URL |
+|----------|-----|
+| OpenAPI spec | [`docs/openapi.yaml`](docs/openapi.yaml) |
+| Functional docs | [`docs/FUNCTIONAL.md`](docs/FUNCTIONAL.md) |
+| Technical docs | [`docs/TECHNICAL.md`](docs/TECHNICAL.md) |
+| Changelog (M2) | [`docs/CHANGELOG-milestone-2.md`](docs/CHANGELOG-milestone-2.md) |
+
+## Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/books/health` | Health check |
+| `GET` | `/api/books?category=` | List books (unknown category → empty list) |
+| `GET` | `/api/books/single?id=&name=` | Get a book by id or exact title |
+| `POST` | `/api/books` | Create a book (`title` required) |
+| `GET` | `/api/openapi.yaml` | Served OpenAPI specification |
+| `GET` | `/api/swagger-ui` | Swagger UI |
+| `PUT` | `/api/books` | Partial update (`id` + at least one of `quantity`/`active`) |
+
+## Testing
+
+```bash
+mvn verify                                  # unit tests + JaCoCo coverage gate (≥70% line)
+BOOKSTORE_IT=1 mvn test -Dtest=BookstoreIT # integration tests (Testcontainers, needs Docker)
+```
+
+## Architecture
+
+Java 21 · Jersey 3.1 (JAX-RS) on embedded Grizzly · MongoDB (sync driver) ·
+Maven fat JAR (`maven-shade-plugin`) · JUnit 5 + Mockito · JaCoCo.
+Details in [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
+
+## Maintainers
+
+Bookstore Engineering — open a GitHub issue in this repository.
+
+-----
 
 # Configure your setup
 

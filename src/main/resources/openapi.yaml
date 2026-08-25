@@ -1,0 +1,314 @@
+openapi: 3.1.0
+info:
+  title: Bookstore API
+  description: |
+    REST API for managing a bookstore inventory. Supports creating, listing,
+    retrieving, and updating books.
+
+    Errors follow RFC 7807 (problem-details, `application/problem+json`) with a
+    per-occurrence trace id in `instance`. Every response carries an `X-Trace-Id`
+    header. The spec itself is served at `GET /api/openapi.yaml` with a Swagger UI
+    at `GET /api/swagger-ui`.
+  version: 0.1.1
+
+servers:
+  - url: http://localhost:8080/api
+    description: Local development server
+
+tags:
+  - name: Books
+    description: Book inventory management operations
+  - name: Documentation
+    description: Served API documentation
+
+paths:
+  /books/health:
+    get:
+      tags: [Books]
+      summary: Health check
+      description: Returns 200 OK if the service is running. Does not verify MongoDB connectivity.
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is running
+
+  /books:
+    get:
+      tags: [Books]
+      summary: List books
+      description: |
+        Returns books in the inventory, optionally filtered by category name.
+        Filtering happens in the database query. An unknown category name
+        returns an empty list.
+      operationId: listBooks
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Filter by category name (case-sensitive). Known categories — Fiction, Non-Fiction, Science, Biography, Children, Programming.
+          schema:
+            type: string
+            example: Programming
+      responses:
+        '200':
+          description: List of books (empty when the category is unknown)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Books]
+      summary: Create a book
+      description: |
+        Creates a new book. `title` is required (400 when missing/blank).
+        `categoryId` must contain a category **name** (e.g. `"Programming"`);
+        unknown names assign no category (categoryId 0).
+      operationId: createBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookRequest'
+      responses:
+        '201':
+          description: Book created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Title missing or blank
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags: [Books]
+      summary: Partially update a book (quantity / status)
+      description: |
+        Updates only the supplied fields of an existing book; the book `id`
+        must be present in the body and at least one of `quantity`/`active`
+        must be supplied (400 otherwise). Omitted fields keep their stored
+        values. Setting `active=false` discontinues the book and records
+        `inactiveDate` automatically.
+      operationId: updateBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookRequest'
+      responses:
+        '200':
+          description: Book updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: id missing or blank
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No book with the given id (or invalid id format)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /books/single:
+    get:
+      tags: [Books]
+      summary: Get a single book
+      description: |
+        Retrieves a single book by id or exact title. When nothing matches,
+        404 is returned. The `author` filter is not implemented (400).
+      operationId: getBook
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Book ID (MongoDB ObjectId hex string).
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: false
+          description: Exact book title.
+          schema:
+            type: string
+        - name: author
+          in: query
+          required: false
+          description: Not implemented — returns 400.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Author filter used (not implemented)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Book not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /openapi.yaml:
+    get:
+      tags: [Documentation]
+      summary: OpenAPI specification
+      description: Serves the current OpenAPI specification as YAML.
+      operationId: getOpenApiSpec
+      responses:
+        '200':
+          description: The OpenAPI specification
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+  /swagger-ui:
+    get:
+      tags: [Documentation]
+      summary: Swagger UI
+      description: Serves an HTML page rendering the specification with Swagger UI.
+      operationId: getSwaggerUi
+      responses:
+        '200':
+          description: Swagger UI page
+          content:
+            text/html:
+              schema:
+                type: string
+
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        id:
+          type: string
+          description: MongoDB ObjectId hex string.
+        title:
+          type: string
+        author:
+          type: string
+        categoryId:
+          type: integer
+          description: Numeric category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming; 0=none).
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+        inactiveDate:
+          type: [string, "null"]
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: [string, "null"]
+          format: date-time
+
+    CreateBookRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        categoryId:
+          type: string
+          description: Category NAME (e.g. "Programming"), despite the field name.
+        quantity:
+          type: integer
+        description:
+          type: string
+        language:
+          type: string
+        active:
+          type: boolean
+        inactiveDate:
+          type: [string, "null"]
+          format: date-time
+        publisher:
+          type: string
+        publisherDate:
+          type: [string, "null"]
+          format: date-time
+
+    UpdateBookRequest:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: Book ID to update (MongoDB ObjectId hex string).
+        quantity:
+          type: integer
+        active:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      description: RFC 7807 problem-details body for 4xx/5xx responses.
+      properties:
+        type:
+          type: string
+          description: URI identifying the problem type.
+          example: https://bookstore.api/problems/validation
+        title:
+          type: string
+          description: Short human-readable title.
+          example: Bad Request
+        status:
+          type: integer
+          description: HTTP status code.
+          example: 400
+        detail:
+          type: string
+          description: Human-readable explanation for this occurrence.
+          example: Book 'title' is required.
+        instance:
+          type: string
+          description: Trace id identifying this specific occurrence.
+          example: 3f1c2b8e-9d4a-4c6f-b1e2-7a8d9e0f1a2b

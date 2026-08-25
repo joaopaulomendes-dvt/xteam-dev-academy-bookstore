@@ -70,34 +70,30 @@ the current date as `inactiveDate`. Discontinued books remain stored.
 
 - Without `category`: returns every book regardless of status.
 - With a valid category name: returns only books of that category.
-- ⚠️ **Known issue**: an unrecognized category name returns **all** books
-  instead of an empty list.
+- With an unrecognized category name: returns an **empty** list (never the full catalog).
 
 ### 2. Get a Book — `GET /api/books/single?id=&name=`
 
-- Lookup by exact title (`name`) works.
-- ⚠️ **Known issue**: lookup by `id` is broken (implementation compares strings
-  by reference) — for business purposes, use title lookup until fixed.
-- ⚠️ **Known issue**: when nothing is found the API answers `200` with an empty
-  body instead of a clear "not found".
-- ⚠️ Filtering by `author` is **not available** yet (returns an error).
+- Lookup works by exact title (`name`) and by `id`.
+- When nothing is found the API answers `404` with a clear message.
+- Filtering by `author` is **not available** yet (answers `400` with a clear message).
 
 ### 3. Create a Book — `POST /api/books`
 
-- `title` is mandatory; the API rejects the request without it.
-- Category must match one of the 6 fixed names.
+- `title` is mandatory; a request without it is rejected with a validation error (400).
+- Category must match one of the 6 fixed names; an unknown name creates the book
+  with no category assigned.
 - New books are active by default.
-- ⚠️ **Known issue**: a request without title currently returns 404 rather than
-  a validation error (400).
 
 ### 4. Update / Discontinue a Book — `PUT /api/books`
 
-- Requires the book `id` in the payload.
-- Only `quantity` and `active` can be changed.
+- Requires the book `id` in the payload (400 when missing) plus **at least one** of
+  `quantity`/`active` (400 when neither is sent).
+- Only `quantity` and `active` can be changed, and **only the fields sent are changed** —
+  omitted fields keep their current values (true partial update).
 - Setting `active = false` discontinues the book and auto-records `inactiveDate`.
-- ⚠️ **Known issue (high impact)**: the update currently **fails to persist**
-  due to a database write defect; treat updates as unavailable until the fix
-  lands. It also reports "created" (201) rather than "updated" (200).
+  Reactivating (`active = true`) does not erase the discontinuation date.
+- Updating an unknown book answers 404.
 
 ---
 
@@ -105,10 +101,10 @@ the current date as `inactiveDate`. Discontinued books remain stored.
 
 | # | Area | Description | Impact |
 |---|------|-------------|--------|
-| 1 | Update | Update does not persist (write defect) | Critical — updates lost |
-| 2 | Get by ID | ID lookup never matches | High — must use title lookup |
-| 3 | Create | Missing title returns 404 instead of 400 | Medium — misleading error |
-| 4 | List | Unknown category returns all books | Medium — wrong results |
-| 5 | Create | Unknown category name crashes the request | Medium — creates fail |
-| 6 | Errors | Clients receive raw technical errors | Medium — integration friction |
-| 7 | Author | No author filtering/management | Low — planned evolution |
+| 1 | Update | ~~Update does not persist~~ **FIXED (M2)** — changes persist, returns 200 | Resolved |
+| 2 | Get by ID | ~~ID lookup never matches~~ **FIXED (M2)** — direct id query | Resolved |
+| 3 | Create | ~~Missing title returns 404~~ **FIXED (M2)** — returns 400 | Resolved |
+| 4 | List | ~~Unknown category returns all books~~ **FIXED (M2)** — returns empty list | Resolved |
+| 5 | Create | ~~Unknown category name crashes~~ **FIXED (M2)** — creates with no category | Resolved |
+| 6 | Errors | ~~Raw technical errors~~ **FIXED (M2)** — RFC 7807 problem-details for all failures incl. unexpected ones | Resolved |
+| 7 | Author | No author filtering/management | Planned — FEAT-010 (M3) |

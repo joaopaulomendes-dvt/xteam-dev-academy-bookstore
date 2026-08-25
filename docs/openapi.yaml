@@ -5,10 +5,11 @@ info:
     REST API for managing a bookstore inventory. Supports creating, listing,
     retrieving, and updating books.
 
-    > Status: documentation of the **legacy API as-is** (Milestone 1 baseline).
-    > Known non-conformities are tracked in `docs/TECHNICAL.md` (Tech Debt Register)
-    > and are resolved in Milestone 2.
-  version: 0.1.0
+    Errors follow RFC 7807 (problem-details, `application/problem+json`) with a
+    per-occurrence trace id in `instance`. Every response carries an `X-Trace-Id`
+    header. The spec itself is served at `GET /api/openapi.yaml` with a Swagger UI
+    at `GET /api/swagger-ui`.
+  version: 0.1.1
 
 servers:
   - url: http://localhost:8080/api
@@ -17,6 +18,8 @@ servers:
 tags:
   - name: Books
     description: Book inventory management operations
+  - name: Documentation
+    description: Served API documentation
 
 paths:
   /books/health:
@@ -35,9 +38,8 @@ paths:
       summary: List books
       description: |
         Returns books in the inventory, optionally filtered by category name.
-
-        **Known issue (TD-005)**: if an unrecognized category name is provided,
-        all books are returned instead of an empty list.
+        Filtering happens in the database query. An unknown category name
+        returns an empty list.
       operationId: listBooks
       parameters:
         - name: category
@@ -49,7 +51,7 @@ paths:
             example: Programming
       responses:
         '200':
-          description: List of books
+          description: List of books (empty when the category is unknown)
           content:
             application/json:
               schema:
@@ -57,9 +59,9 @@ paths:
                 items:
                   $ref: '#/components/schemas/Book'
         '500':
-          description: Internal server error (raw exception — TD-008)
+          description: Internal server error
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
@@ -67,12 +69,9 @@ paths:
       tags: [Books]
       summary: Create a book
       description: |
-        Creates a new book in the inventory. The `title` field is expected.
-
-        **Known issue (TD-012)**: if `title` is missing the endpoint currently
-        returns **404** instead of 400.
-        **Known issue (TD-006)**: `categoryId` must match a category *name* (e.g. `"Programming"`),
-        despite the field name; an unknown value currently causes a server error (NPE).
+        Creates a new book. `title` is required (400 when missing/blank).
+        `categoryId` must contain a category **name** (e.g. `"Programming"`);
+        unknown names assign no category (categoryId 0).
       operationId: createBook
       requestBody:
         required: true
@@ -82,28 +81,33 @@ paths:
               $ref: '#/components/schemas/CreateBookRequest'
       responses:
         '201':
-          description: Book created successfully
+          description: Book created
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Book'
-        '404':
-          description: Returned (incorrectly) when title is missing — TD-012
+        '400':
+          description: Title missing or blank
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Internal server error (raw exception — TD-004/TD-008)
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
     put:
       tags: [Books]
-      summary: Update a book (quantity / status)
+      summary: Partially update a book (quantity / status)
       description: |
-        Updates the `quantity` and/or `active` status of an existing book.
-        The book `id` must be present in the request body.
-
-        **Known issue (TD-004)**: the update writes `_id` inside `$set`,
-        which MongoDB rejects — the update does not persist.
-        **Known issue (TD-013)**: returns **201 Created** on success instead of 200.
-        **Known issue (TD-013)**: returns **404** when `id` is missing instead of 400.
-        When `active=false`, `inactiveDate` is set to the current date.
+        Updates only the supplied fields of an existing book; the book `id`
+        must be present in the body and at least one of `quantity`/`active`
+        must be supplied (400 otherwise). Omitted fields keep their stored
+        values. Setting `active=false` discontinues the book and records
+        `inactiveDate` automatically.
       operationId: updateBook
       requestBody:
         required: true
@@ -112,27 +116,38 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateBookRequest'
       responses:
-        '201':
-          description: Returned (incorrectly) on success — TD-013
+        '200':
+          description: Book updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: id missing or blank
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: Returned when `id` is missing or the book does not exist
+          description: No book with the given id (or invalid id format)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Internal server error (MongoDB immutable `_id` error — TD-update)
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /books/single:
     get:
       tags: [Books]
       summary: Get a single book
       description: |
-        Retrieves a single book by ID or exact title.
-
-        **Known issue (TD-003)**: ID lookup compares strings with `==`, so lookup
-        by ID effectively never matches — only title lookup works.
-        **Known issue**: passing `author` throws an unhandled
-        RuntimeException (filter not implemented — functional gap, see
-        `docs/FUNCTIONAL.md`; resolved by FEAT-010 in Milestone 3).
-        **Known issue (TD-013)**: when no book matches, returns 200 with an empty body
-        instead of 404.
+        Retrieves a single book by id or exact title. When nothing matches,
+        404 is returned. The `author` filter is not implemented (400).
       operationId: getBook
       parameters:
         - name: id
@@ -150,18 +165,56 @@ paths:
         - name: author
           in: query
           required: false
-          description: Not implemented — currently throws an error (functional gap; FEAT-010 in Milestone 3).
+          description: Not implemented — returns 400.
           schema:
             type: string
       responses:
         '200':
-          description: Book found (body may be empty when nothing matches — known issue)
+          description: Book found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Book'
-        '500':
-          description: Internal server error (raw exception — TD-004/TD-008)
+        '400':
+          description: Author filter used (not implemented)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Book not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /openapi.yaml:
+    get:
+      tags: [Documentation]
+      summary: OpenAPI specification
+      description: Serves the current OpenAPI specification as YAML.
+      operationId: getOpenApiSpec
+      responses:
+        '200':
+          description: The OpenAPI specification
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+  /swagger-ui:
+    get:
+      tags: [Documentation]
+      summary: Swagger UI
+      description: Serves an HTML page rendering the specification with Swagger UI.
+      operationId: getSwaggerUi
+      responses:
+        '200':
+          description: Swagger UI page
+          content:
+            text/html:
+              schema:
+                type: string
 
 components:
   schemas:
@@ -177,7 +230,7 @@ components:
           type: string
         categoryId:
           type: integer
-          description: Numeric category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming).
+          description: Numeric category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming; 0=none).
         quantity:
           type: integer
         description:
@@ -237,7 +290,25 @@ components:
 
     ErrorResponse:
       type: object
-      description: Placeholder — legacy API returns raw exceptions; structured errors land in Milestone 2.
+      description: RFC 7807 problem-details body for 4xx/5xx responses.
       properties:
-        message:
+        type:
           type: string
+          description: URI identifying the problem type.
+          example: https://bookstore.api/problems/validation
+        title:
+          type: string
+          description: Short human-readable title.
+          example: Bad Request
+        status:
+          type: integer
+          description: HTTP status code.
+          example: 400
+        detail:
+          type: string
+          description: Human-readable explanation for this occurrence.
+          example: Book 'title' is required.
+        instance:
+          type: string
+          description: Trace id identifying this specific occurrence.
+          example: 3f1c2b8e-9d4a-4c6f-b1e2-7a8d9e0f1a2b
