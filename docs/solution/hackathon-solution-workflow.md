@@ -4,6 +4,60 @@
 
 ---
 
+## Pre-flight: OpenCode and SDD in 10 minutes (for first-time users)
+
+> Optional section if you already know the harness. It explains what OpenCode is, what Spec-Driven Development (SDD) is and what already ships in this repo — the minimum to run the M1–M3 script with confidence.
+
+### What OpenCode is
+OpenCode is an open-source AI coding agent that runs in the terminal (TUI). Instead of autocompleting code, you **chat**: the agent reads the repo, proposes changes, edits files and runs commands (`mvn`, `git`, `curl`) — always asking for your permission before writing or executing anything. Everything this guide calls a "prompt in chat" happens inside OpenCode, open at the repo root.
+
+### Setup in 5 steps (do it before M1)
+1. At the repo root, run `opencode` — the interface opens already loading the configuration from `.opencode/opencode.jsonc`.
+2. Run `/connect`, choose **Azure Cognitive Services** and enter the hackathon API Key (it enables the `gpt-5-mini` and `gpt-5.1-codex-mini` models).
+3. Alternative outside the TUI: `opencode auth login --provider azure-cognitive-services` + `opencode models azure-cognitive-services --refresh`; check the `resourceName` in `.opencode/opencode.jsonc`.
+4. For M3: create a GitHub PAT and enable the GitHub MCP (`"enabled": true` + token in `.opencode/opencode.jsonc`) — that is what reads `FEAT-010.md` from the event repo.
+5. `/help` lists the available commands; `Esc` interrupts the agent at any time.
+
+### What already ships in the harness (none of this needs to be created)
+| Item | Where it lives | What it is for |
+|---|---|---|
+| `/opsx-*` commands | `.opencode/commands/opsx-*.md` | 6 slash commands that guide the OpenSpec cycle: `explore`, `propose`, `apply`, `sync`, `update`, `archive` |
+| Skills | `.opencode/skills/` | Loadable workflows: 6 OpenSpec ones + 2 Java upgrades (11→17→21), used in M2 |
+| `api-architect` agent | `.opencode/agents/api-architect.agent.md` | Documentation-specialist subagent — it only writes to `docs/**`, never `src/**` (used in M1) |
+| GitHub MCP | `.opencode/opencode.jsonc` | Connects the agent to the GitHub API to fetch FEAT-010 in M3 |
+| `openspec/` directory | `openspec/specs/`, `openspec/changes/` | The system's "truth": current specs per capability + proposed/archived changes |
+
+### What SDD (Spec-Driven Development) is
+SDD inverts the traditional order: before writing code, you write a **reviewable specification**. OpenSpec implements it with a lifecycle per change:
+
+```
+/opsx-explore ──► /opsx-propose ──► HUMAN REVIEW ──► /opsx-apply ──► /opsx-archive
+ (understand)      (generates       (you read/adjust)  (implements)   (spec becomes
+                    artifacts)                          item by item)  the truth)
+```
+
+Each `/opsx-propose` generates 4 artifacts in `openspec/changes/<change-name>/`:
+- `proposal.md` — the why and the scope of the change;
+- `specs/<capability>/spec.md` — the requirements **delta** (diff): what becomes true;
+- `design.md` — technical decisions and trade-offs;
+- `tasks.md` — an implementable checklist, ticked item by item during apply.
+
+**Why this scores in the hackathon:** (1) intent is reviewed before expensive code is written; (2) every fix traces back to a TD in the register; (3) `/opsx-archive` updates the spec, keeping docs and code in sync; (4) reviewing the artifacts instead of applying blindly is literally the "Prompting & AI Efficiency" KPI.
+
+### Lightning glossary
+| Term | Meaning |
+|---|---|
+| TUI | Terminal UI — OpenCode's chat interface in the terminal |
+| Agent | The AI assistant; there are modes (build/plan/explore) and specialist subagents (e.g. `api-architect`) |
+| Skill | A loadable workflow that teaches the agent how to run a type of task |
+| MCP | Model Context Protocol — standardized integration with external tools (here: GitHub) |
+| Change | A change in the OpenSpec lifecycle (proposed → applied → archived) |
+| Capability | Unit of specification (e.g. `book-inventory`, `author-management`) |
+| Delta | The difference proposed to the current spec — adds/modifies/removes requirements |
+| TD | Tech Debt — numbered item in the register in `docs/TECHNICAL.md` (TD-001..TD-015) |
+
+---
+
 ## 0. Overview Map: Milestones × KPIs × Tools
 
 | Milestone | Goal | Deliverables (commit mandatory) | KPIs impacted | OpenSpec tool |
@@ -39,7 +93,7 @@ curl http://localhost:8080/api/books/health
 ```
 
 ### Step 1.2 — Guided exploration in chat (15 min)
-Enter explore mode and run the discovery in blocks. Prompt script (copy one at a time):
+**Dialogue mechanics:** only **Prompt 1** is pasted as-is — it opens the `/opsx-explore` session and sets the first direction. From then on the Plan agent (explore mode) drives: it investigates, reports what it found and **asks questions** ("want me to detail X? where do we go next?"). Prompts 2–5 are your **queued answers** to those questions — use each one when the agent opens the next thread (or asks an equivalent question), adapting the wording to what was actually asked. The sequence below is the suggested discovery agenda, not a script to paste blindly:
 
 > **Prompt 1:** `/opsx-explore` map this API's architecture: entrypoint, layers, dependencies, data model and MongoDB integration. Present an ASCII diagram of the request flow.
 
